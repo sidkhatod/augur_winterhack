@@ -36,13 +36,14 @@ def build_companion(student: dict, history: list[dict], context: str, on_request
     @tool
     def get_recent_checkins(days: int = 7) -> list:
         """Return this student's own daily check-ins (mood 1-10, sleep hours, stress 1-10,
-        social contact 0-3) and emotion labels for the last N days, oldest first."""
+        social contact 0-3, and when given energy, motivation
+        and academic load 1-10) and emotion labels for the last N days, oldest first."""
         from datetime import date, timedelta
 
         days = max(1, min(int(days), 21))
         since = (date.fromisoformat(db.today_ist()) - timedelta(days=days - 1)).isoformat()
         rows = db.checkins_since(student_id, since)
-        keep = ("date", "mood", "sleep_hours", "stress", "social_contact")
+        keep = ("date", "mood", "sleep_hours", "stress", "social_contact", "energy", "motivation", "academic_load")
         return [{**{k: r[k] for k in keep if k in r},
                  "emotions": (r.get("journal_features") or {}).get("emotions", [])} for r in rows]
 

@@ -24,6 +24,7 @@ Base: `ApiUrl` from the stack outputs. Every route needs `Authorization: Bearer 
 | POST | `/flags/ack` | `{flag_id}` | `{ok}` |
 | POST | `/flags/outcome` | `{flag_id, outcome: confirmed / not_a_concern / already_in_care, note?}` | `{ok}` |
 | POST | `/admin/run-insights` | `{}` | `{evaluated, flagged}` |
+| GET | `/analytics` | none | `{k_min, enrolled, weekly[], funnel, by_tier}`; weeks with fewer than 10 students are suppressed |
 
 ## Flag object
 

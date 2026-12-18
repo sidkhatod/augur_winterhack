@@ -48,6 +48,9 @@ export type CheckInRow = {
   sleep_hours?: number;
   stress?: number;
   social_contact?: number;
+  energy?: number;
+  motivation?: number;
+  academic_load?: number;
   emotions?: string[];
   journal?: string;
 };

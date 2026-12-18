@@ -112,3 +112,10 @@ textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-rad
 .soap-label { font-size: 0.75rem; font-weight: 700; color: var(--warn); text-transform: uppercase; margin-bottom: 6px; }
 .soap p { margin: 6px 0; }
 @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .queue-head { flex-direction: column; } }
+
+.tabs.narrow { max-width: 320px; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+.mini-table th, .mini-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.funnel { display: grid; gap: 8px; margin: 8px 0 12px; }
+.funnel-step { display: grid; gap: 4px; }
+.funnel-bar { height: 14px; background: var(--accent); border-radius: 6px; opacity: 0.85; }

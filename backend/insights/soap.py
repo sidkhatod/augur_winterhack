@@ -38,7 +38,8 @@ def draft(student_name: str, reports: dict, evaluation: dict) -> dict:
         "student": student_name,
         "tier": evaluation["tier"],
         "rules_fired": [f["explain"] for f in evaluation["fired"]],
-        "signals": {k: v for k, v in reports.items() if k in ("mood", "sleep_hours", "social_contact", "stress")},
+        "signals": {k: v for k, v in reports.items() if k in ("mood", "sleep_hours", "social_contact", "stress", "energy",
+                                                                 "motivation", "academic_load")},
         "engagement": reports.get("engagement"),
         "text_themes": reports.get("text"),
     }

@@ -97,4 +97,11 @@ def generate(today: date, seed: int = 7) -> dict:
                   "explanations": ["Mood has been trending down and is now low"], "origin": "insights",
                   "evaluated_on": (today - timedelta(days=6)).isoformat()})
 
+    # Tier 2 fields, derived with their own RNG so the Tier 1 values above stay identical.
+    extra = random.Random(seed + 1000)
+    for r in rows:
+        r["energy"] = int(_clip(round(r["mood"] * 0.8 + extra.gauss(1.0, 0.8)), 1, 10))
+        r["motivation"] = int(_clip(round(r["mood"] * 0.8 + extra.gauss(0.8, 0.9)), 1, 10))
+        r["academic_load"] = int(_clip(round(extra.gauss(6, 1.2)) + (2 if r["stress"] >= 7 else 0), 1, 10))
+
     return {"institution_id": INSTITUTION, "students": students, "checkins": rows, "flags": flags}

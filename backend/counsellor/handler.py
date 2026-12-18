@@ -1,6 +1,7 @@
 """Counsellor API (counsellors group only, scoped to the counsellor's institution).
 
 GET  /flags                  queue: open alerts first, then trend flags by tier
+GET  /analytics              campus trends (groups of 10+ students only) and the flag funnel
 GET  /students/{studentId}   21-day series, flags, SOAP draft (respecting the student's consent)
 POST /flags/ack              {"flag_id": ...}
 POST /flags/outcome          {"flag_id": ..., "outcome": confirmed|not_a_concern|already_in_care}
@@ -59,6 +60,11 @@ def lambda_handler(event, context):
         flags.sort(key=_queue_rank)  # ...within: open alerts, then by tier (stable sort)
         return respond(200, {"flags": [_summary(f) for f in flags]})
 
+    if route == "GET /analytics":
+        from .analytics import campus_report
+
+        return respond(200, campus_report(inst))
+
     if route == "GET /students/{studentId}":
         sid = event["pathParameters"]["studentId"]
         student = db.get_student(sid)
@@ -74,7 +80,8 @@ def lambda_handler(event, context):
         rows = sorted(db.checkins_since(sid, (today - timedelta(days=20)).isoformat()), key=lambda r: r["date"])
         series = []
         for r in rows:
-            point = {k: r.get(k) for k in ("date", "mood", "sleep_hours", "stress", "social_contact")}
+            point = {k: r.get(k) for k in ("date", "mood", "sleep_hours", "stress", "social_contact",
+                                        "energy", "motivation", "academic_load")}
             point["emotions"] = (r.get("journal_features") or {}).get("emotions", [])
             if consent.get("counsellor_excerpts") and r.get("journal"):
                 point["journal"] = r["journal"]

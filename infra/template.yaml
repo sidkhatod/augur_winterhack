@@ -341,6 +341,20 @@ Resources:
             Input: '{"source": "schedule"}'
         RunNow: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /admin/run-insights, Method: POST } }
 
+  RepageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: safety.repage.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref FlagsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+      Events:
+        EveryFiveMinutes:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+
   CounsellorFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -352,6 +366,7 @@ Resources:
         - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
       Events:
         Flags: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /flags, Method: GET } }
+        Analytics: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /analytics, Method: GET } }
         Student: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/students/{studentId}', Method: GET } }
         Ack: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/flags/ack', Method: POST } }
         Outcome: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/flags/outcome', Method: POST } }

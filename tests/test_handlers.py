@@ -115,3 +115,28 @@ def test_insights_run_flags_seeded_personas(tables, monkeypatch):
     assert flagged == {"demo-aarav", "demo-meera", "demo-kabir"}
     trend_flags = [f for f in db.list_flags("demo-campus") if f.get("kind") == "trend"]
     assert len(trend_flags) == 3  # Kabir's existing flag was updated, not duplicated
+
+
+def test_analytics_suppresses_small_groups_and_counts_funnel(tables):
+    from datetime import date
+
+    from counsellor import handler as counsellor
+    from demo_data import generate
+    from shared import db
+
+    data = generate(date.fromisoformat(db.today_ist()))
+    for s in data["students"]:
+        tables.Table("augur-students").put_item(Item=db.to_ddb(s))
+    for r in data["checkins"]:
+        tables.Table("augur-checkins").put_item(Item=db.to_ddb(r))
+    f = db.put_flag("demo-campus", {"student_id": "demo-meera", "kind": "alert", "tier": "high", "explanations": ["x"]})
+    db.update_flag("demo-campus", f["flag_id"], status="acknowledged", acknowledged_at=db.now_iso())
+
+    r = counsellor.lambda_handler(api_event("GET /analytics", sub="c-1", groups="counsellors"), None)
+    body = json.loads(r["body"])
+    assert body["enrolled"] == 12 and body["k_min"] == 10
+    shown = [w for w in body["weekly"] if not w["suppressed"]]
+    assert shown and all(w["students"] >= 10 for w in shown)
+    assert all(w["mood"] is None or 1 <= w["mood"] <= 10 for w in shown)
+    assert body["funnel"]["raised"] == 1 and body["funnel"]["acknowledged"] == 1
+    assert counsellor.lambda_handler(api_event("GET /analytics", groups="students"), None)["statusCode"] == 403

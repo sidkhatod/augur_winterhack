@@ -8,11 +8,12 @@ In our survey of 600+ students at IIT Guwahati, 70.3% of students who felt lonel
 
 ## What it does
 
-- **Daily check-in** (30 seconds): mood, sleep, stress, time with people, an optional journal line.
-- **Companion chat** that listens first and teaches one CBT technique at a time from a vetted library (thought records, behavioural activation, grounding, slow breathing, worry time, problem solving).
+- **Daily check-in** (30 seconds): mood, sleep, stress, time with people, an optional journal line; optional energy, motivation and workload.
+- **Companion chat** that listens first and teaches one CBT technique at a time from a vetted library of nine (thought records, decatastrophising, behavioural activation, behavioural experiments, grounding, slow breathing, progressive muscle relaxation, worry time, problem solving).
 - **Safety on every message**: a multilingual risk lexicon, an LLM triage classifier and Amazon Bedrock Guardrails. A high-risk message skips the AI, shows the crisis card (Tele-MANAS 14416, campus emergency, 112) and pages the on-call counsellor.
 - **Early warning**: each night, Mann-Kendall and Mann-Whitney tests run on each student's own baseline, readable rules turn the results into explained flags, and an AI-drafted SOAP note helps the counsellor prepare.
-- **Counsellor dashboard**: live alerts pinned on top, then patterns by priority, with 3-week charts, the rules that fired, and outcome buttons whose labels become training data.
+- **Counsellor dashboard**: live alerts pinned on top, then patterns by priority, with 3-week charts, the rules that fired, and outcome buttons whose labels become training data. Unacknowledged alerts are re-paged every 15 minutes.
+- **Campus analytics**: weekly campus trends (only for groups of 10+ students) and the funnel from flag raised to counsellor follow-up.
 
 ## Architecture
 
@@ -50,7 +51,7 @@ backend/
 infra/template.yaml   all infrastructure (SAM)
 frontend/             React + Vite + Amplify UI
 scripts/              smoke test, demo seed, demo users, red-team runner
-tests/                19 unit tests + red-team cases
+tests/                21 unit tests + red-team cases
 ```
 
 ## Run it

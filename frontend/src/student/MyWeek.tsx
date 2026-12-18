@@ -34,6 +34,7 @@ export default function MyWeek() {
       <Mini rows={rows} k="mood" label="Mood (1-10)" max={10} />
       <Mini rows={rows} k="sleep_hours" label="Sleep (hours)" max={12} />
       <Mini rows={rows} k="stress" label="Stress (1-10)" max={10} />
+      {rows.some((r) => r.energy != null) && <Mini rows={rows} k="energy" label="Energy (1-10)" max={10} />}
       <p className="muted small">Only you and, if you allowed it, your campus counsellor can see this.</p>
     </section>
   );

@@ -43,3 +43,24 @@ def test_classifier_can_raise(monkeypatch):
 
 def test_output_gate_passes_when_guardrail_disabled():
     assert gate.output_gate("hello") == ("hello", False)
+
+
+def test_repage_only_open_unacknowledged_alerts(tables):
+    from datetime import datetime, timedelta, timezone
+
+    from safety import repage
+    from shared import db
+
+    now = datetime.now(timezone.utc)
+    old = db.put_flag("demo-campus", {"student_id": "a", "kind": "alert", "tier": "imminent", "explanations": ["x"]})
+    db.update_flag("demo-campus", old["flag_id"], created_at=(now - timedelta(minutes=20)).isoformat())
+    db.put_flag("demo-campus", {"student_id": "b", "kind": "alert", "tier": "high", "explanations": ["y"]})  # fresh
+    acked = db.put_flag("demo-campus", {"student_id": "c", "kind": "alert", "tier": "high", "explanations": ["z"]})
+    db.update_flag("demo-campus", acked["flag_id"], status="acknowledged",
+                   created_at=(now - timedelta(minutes=40)).isoformat())
+
+    assert repage.run(now=now) == 1
+    assert repage.run(now=now + timedelta(minutes=5)) == 0      # waits 15 min between pages
+    assert repage.run(now=now + timedelta(minutes=16)) == 2   # a again, and b is now 16 min old too
+    f = [x for x in db.list_flags("demo-campus") if x["student_id"] == "a"][0]
+    assert f["repage_count"] == 2

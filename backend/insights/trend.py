@@ -7,7 +7,7 @@ from statistics import mean
 
 from .stats import mann_kendall, mann_whitney_less
 
-SIGNALS = ["mood", "sleep_hours", "social_contact", "stress"]
+SIGNALS = ["mood", "sleep_hours", "social_contact", "stress", "energy", "motivation", "academic_load"]
 
 
 def _series(rows: list[dict], key: str) -> list[tuple[str, float]]:

@@ -39,7 +39,7 @@ Third-party packages ship as one Lambda layer, `layer/deps.zip`, built for Linux
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows Git Bash: source .venv/Scripts/activate
 pip install -r layer/requirements.txt boto3 pytest "moto[dynamodb]"
-python -m pytest -q                                      # 19 tests, no AWS needed
+python -m pytest -q                                      # 21 tests, no AWS needed
 ```
 
 ## 1. Model smoke test (do this before deploying)

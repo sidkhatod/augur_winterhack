@@ -76,6 +76,11 @@ export default function StudentView() {
           <Series data={d.series} k="sleep_hours" label="Sleep (hours)" max={12} from={flagged} />
           <Series data={d.series} k="social_contact" label="Time with people (0-3)" max={3} from={flagged} />
           <Series data={d.series} k="stress" label="Stress (1-10)" max={10} from={flagged} />
+          {d.series.some((r) => r.energy != null) && <>
+            <Series data={d.series} k="energy" label="Energy (1-10)" max={10} from={flagged} />
+            <Series data={d.series} k="motivation" label="Motivation (1-10)" max={10} from={flagged} />
+            <Series data={d.series} k="academic_load" label="Academic load (1-10)" max={10} from={flagged} />
+          </>}
         </div>
       </div>
       {d.student.consent?.counsellor_excerpts && d.series.some((r) => r.journal) && (

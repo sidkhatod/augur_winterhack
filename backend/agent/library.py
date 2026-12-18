@@ -39,7 +39,7 @@ _SYN = {"useless": "worthless label", "stupid": "label", "failing": "fail", "fai
         "panic": "panic anxious", "anxiety": "anxious", "nervous": "anxious", "racing": "racing anxious",
         "sleep": "sleep", "insomnia": "sleep", "alone": "lonely loneliness", "lonely": "loneliness",
         "motivation": "activation motivated", "bed": "activation room", "worry": "worry", "worried": "worry",
-        "calm": "breathing grounding anxious", "relax": "breathing grounding", "backlog": "problem assignments", "deadline": "problem deadlines", "breathe": "breathing"}
+        "calm": "breathing grounding anxious", "relax": "breathing grounding", "tense": "tension muscle", "tension": "tension muscle", "shoulders": "tension muscle", "worst": "worst catastrophising", "disaster": "worst catastrophising", "scared": "worst anxious", "avoid": "experiment avoidance", "avoiding": "experiment avoidance", "awkward": "experiment social", "backlog": "problem assignments", "deadline": "problem deadlines", "breathe": "breathing"}
 
 
 def _stems(text: str) -> list[str]:

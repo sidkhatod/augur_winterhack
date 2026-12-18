@@ -17,7 +17,8 @@ def trend_summary(student_id: str) -> str:
     earlier = [r for r in rows if r["date"] < recent_cut]
     parts = []
     for key, label, unit in (("mood", "mood", "/10"), ("sleep_hours", "sleep", "h"),
-                             ("social_contact", "social contact", "/3")):
+                             ("social_contact", "social contact", "/3"),
+                             ("energy", "energy", "/10"), ("motivation", "motivation", "/10")):
         r = [x[key] for x in recent if key in x]
         e = [x[key] for x in earlier if key in x]
         if not r:

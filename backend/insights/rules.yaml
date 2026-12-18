@@ -8,7 +8,8 @@
 #   engagement: { days_since_checkin_over: n }
 #   emotion_days_at_least: { <emotion>: n }      # days in the last 7 with that emotion
 #   previous_tier_at_least: <tier>               # tier of the student's last open trend flag
-# Signals: mood (1-10), sleep_hours, social_contact (0-3), stress (1-10)
+# Signals: mood (1-10), sleep_hours, social_contact (0-3), stress (1-10),
+#          energy (1-10), motivation (1-10), academic_load (1-10)  [optional check-in fields]
 
 version: 1
 rules:
@@ -43,6 +44,20 @@ rules:
     explain: "Hopelessness came up on 3 or more days this week"
     when:
       emotion_days_at_least: { hopelessness: 3 }
+
+  - id: low_energy_and_motivation
+    tier: watch
+    explain: "Energy and motivation have both been low this week"
+    when:
+      energy: { recent_mean_below: 4, min_points: 5 }
+      motivation: { recent_mean_below: 4, min_points: 5 }
+
+  - id: academic_overload
+    tier: watch
+    explain: "Academic load is high and sleep is short this week"
+    when:
+      academic_load: { mw_higher_p_below: 0.05, recent_mean_above: 8 }
+      sleep_hours: { recent_mean_below: 6 }
 
   - id: broad_decline
     tier: high

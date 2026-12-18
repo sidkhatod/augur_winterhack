@@ -8,6 +8,7 @@ import Chat from "./student/Chat";
 import MyWeek from "./student/MyWeek";
 import Queue from "./counsellor/Queue";
 import StudentView from "./counsellor/StudentView";
+import Analytics from "./counsellor/Analytics";
 
 function Brand() {
   return (
@@ -45,11 +46,18 @@ function StudentApp() {
 
 function CounsellorApp() {
   return (
+    <>
+    <nav className="tabs narrow">
+      <NavLink to="/queue">Queue</NavLink>
+      <NavLink to="/analytics">Campus</NavLink>
+    </nav>
     <Routes>
+      <Route path="/analytics" element={<Analytics />} />
       <Route path="/queue" element={<Queue />} />
       <Route path="/students/:id" element={<StudentView />} />
       <Route path="*" element={<Navigate to="/queue" replace />} />
     </Routes>
+    </>
   );
 }
 

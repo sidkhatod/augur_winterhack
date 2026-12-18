@@ -14,6 +14,10 @@ export default function CheckIn({ name }: { name: string }) {
   const [stress, setStress] = useState(5);
   const [social, setSocial] = useState(2);
   const [journal, setJournal] = useState("");
+  const [more, setMore] = useState(false);
+  const [energy, setEnergy] = useState(6);
+  const [motivation, setMotivation] = useState(6);
+  const [load, setLoad] = useState(6);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
@@ -24,6 +28,7 @@ export default function CheckIn({ name }: { name: string }) {
     try {
       setResult(await post<Result>("/checkins", {
         mood, sleep_hours: sleep, stress, social_contact: social, journal: journal.trim() || undefined,
+        ...(more ? { energy, motivation, academic_load: load } : {}),
       }));
     } catch (e) {
       setError((e as Error).message);
@@ -77,6 +82,25 @@ export default function CheckIn({ name }: { name: string }) {
           ))}
         </div>
       </div>
+      <button className="link small" onClick={() => setMore(!more)}>
+        {more ? "− Fewer questions" : "+ Energy, motivation and workload (optional)"}
+      </button>
+      {more && (
+        <>
+          <div className="slider">
+            <label>Energy <span className="value">{energy}/10</span></label>
+            <input type="range" min={1} max={10} value={energy} onChange={(e) => setEnergy(+e.target.value)} />
+          </div>
+          <div className="slider">
+            <label>Motivation <span className="value">{motivation}/10</span></label>
+            <input type="range" min={1} max={10} value={motivation} onChange={(e) => setMotivation(+e.target.value)} />
+          </div>
+          <div className="slider">
+            <label>Academic workload <span className="value">{load}/10</span></label>
+            <input type="range" min={1} max={10} value={load} onChange={(e) => setLoad(+e.target.value)} />
+          </div>
+        </>
+      )}
       <label className="field">
         Anything on your mind? <span className="muted">(optional)</span>
         <textarea rows={3} maxLength={2000} value={journal} onChange={(e) => setJournal(e.target.value)}
