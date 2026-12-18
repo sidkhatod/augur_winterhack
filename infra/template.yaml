@@ -13,8 +13,13 @@ Parameters:
     Description: Profile ID for extraction, safety classifier and SOAP drafts
   ReasoningEffort:
     Type: String
-    Default: low
-    Description: reasoning_effort sent to the model; empty string omits it
+    Default: ''
+    Description: Optional reasoning_effort for the model (e.g. low); empty uses the model default
+  LlmApi:
+    Type: String
+    Default: converse
+    AllowedValues: [converse, openai]
+    Description: converse = Bedrock Converse with IAM signing; openai = OpenAI-compatible endpoint
   KnowledgeBaseId:
     Type: String
     Default: ''
@@ -50,6 +55,7 @@ Globals:
         CHAT_MODEL_ID: !Ref ChatModelId
         FAST_MODEL_ID: !Ref FastModelId
         REASONING_EFFORT: !Ref ReasoningEffort
+        LLM_API: !Ref LlmApi
         KB_ID: !Ref KnowledgeBaseId
         GUARDRAIL_ID: !Ref GuardrailId
         GUARDRAIL_VERSION: !Ref GuardrailVersion

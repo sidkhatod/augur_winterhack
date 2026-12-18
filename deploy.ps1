@@ -51,7 +51,7 @@ if (-not $SkipSmoke) {
   $code = $LASTEXITCODE
   Pop-Location
   if ($code -ne 0) {
-    Write-Host "Smoke test failed. If the error mentions reasoning_effort, re-run with: `$env:REASONING_EFFORT=''" -ForegroundColor Red
+    Write-Host "Smoke test failed. Paste the error to Claude." -ForegroundColor Red
     exit 1
   }
 }
@@ -61,10 +61,11 @@ if ($UseContainer) { sam build -t infra\template.yaml --use-container } else { s
 Check "sam build (try -UseContainer if a package failed to build)"
 
 Step "sam deploy (first run takes 3-6 minutes)"
-$effort = if ($null -ne $env:REASONING_EFFORT) { $env:REASONING_EFFORT } else { "low" }
+$effort = if ($env:REASONING_EFFORT) { $env:REASONING_EFFORT } else { "" }
+$api = if ($env:LLM_API) { $env:LLM_API } else { "converse" }
 sam deploy --stack-name $Stack --region $Region --resolve-s3 --capabilities CAPABILITY_IAM `
   --no-confirm-changeset --no-fail-on-empty-changeset `
-  --parameter-overrides "ChatModelId=$ModelId" "FastModelId=$ModelId" "AlertEmail=$AlertEmail" "ReasoningEffort=$effort"
+  --parameter-overrides "ChatModelId=$ModelId" "FastModelId=$ModelId" "AlertEmail=$AlertEmail" "ReasoningEffort=$effort" "LlmApi=$api"
 Check "sam deploy"
 
 Step "Reading stack outputs"

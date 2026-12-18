@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 from shared import config, llm  # noqa: E402
 
-print(f"region={config.REGION} model={config.CHAT_MODEL_ID} reasoning_effort={llm.REASONING_EFFORT!r}")
+print(f"region={config.REGION} model={config.CHAT_MODEL_ID} api={llm.LLM_API} reasoning_effort={llm.REASONING_EFFORT!r}")
 
 print("\n1) plain chat ...")
 print("  ", llm.chat_text("Reply in one short sentence.", [{"role": "user", "content": "Say hello to a stressed student."}]))
