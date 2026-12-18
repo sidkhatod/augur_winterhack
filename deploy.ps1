@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0 -and -not $UseContainer) {
 Step "Python environment"
 if (-not (Test-Path ".venv")) { py -3.12 -m venv .venv; Check "venv" }
 & .\.venv\Scripts\python.exe -m pip install -q --upgrade pip
-& .\.venv\Scripts\python.exe -m pip install -q -r backend\requirements.txt boto3; Check "pip install"
+& .\.venv\Scripts\python.exe -m pip install -q -r layer\requirements.txt boto3; Check "pip install"
 $py = (Resolve-Path ".\.venv\Scripts\python.exe").Path
 
 $env:AWS_REGION = $Region
@@ -54,6 +54,10 @@ if (-not $SkipSmoke) {
     Write-Host "Smoke test failed. Paste the error to Claude." -ForegroundColor Red
     exit 1
   }
+}
+
+if (-not (Test-Path "layer\deps.zip")) {
+  Write-Host "layer\deps.zip is missing. Build it on Linux/WSL with scripts/build_layer.sh (or ask Claude to drop it in)." -ForegroundColor Red; exit 1
 }
 
 Step "sam build"

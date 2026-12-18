@@ -17,3 +17,5 @@ dist/
 *.pem
 frontend/package-lock.json
 deploy-outputs.json
+build/
+layer/deps.zip

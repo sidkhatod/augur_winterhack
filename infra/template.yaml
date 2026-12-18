@@ -48,6 +48,7 @@ Globals:
     Runtime: python3.12
     Architectures: [x86_64]
     CodeUri: ../backend/
+    Layers: [!Ref DepsLayer]
     Timeout: 30
     MemorySize: 512
     Environment:
@@ -69,6 +70,17 @@ Globals:
         DEFAULT_INSTITUTION: !Ref DefaultInstitution
 
 Resources:
+  # All third-party Python packages, prebuilt for Linux by scripts/build_layer.sh.
+  # Keeping them out of backend/ means `sam build` only copies our code (fast, and no
+  # Windows-only packages such as pywin32 get resolved).
+  DepsLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: augur-deps
+      ContentUri: ../layer/deps.zip
+      CompatibleRuntimes: [python3.12]
+      CompatibleArchitectures: [x86_64]
+
   # ---------------- Identity ----------------
   UserPool:
     Type: AWS::Cognito::UserPool

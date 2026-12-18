@@ -26,6 +26,10 @@ After step 0, one command does steps 1, 2, 3 and 7 and writes `frontend\.env.loc
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -AlertEmail you@mail.com -StudentEmail s@mail.com -CounsellorEmail c@mail.com -DemoPassword "demo1234pass"
 ```
 
+## Dependency layer
+
+Third-party packages ship as one Lambda layer, `layer/deps.zip`, built for Linux by `bash scripts/build_layer.sh` (Linux, macOS or WSL). It's git-ignored, so build it once per machine, or copy it in. `sam build` then only copies `backend/`.
+
 ## 0. Tools
 
 - Python **3.12** (must match the Lambda runtime for `sam build`), Node 20+, git
@@ -34,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -AlertEmail you@mail.com -
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows Git Bash: source .venv/Scripts/activate
-pip install -r backend/requirements.txt boto3 pytest "moto[dynamodb]"
+pip install -r layer/requirements.txt boto3 pytest "moto[dynamodb]"
 python -m pytest -q                                      # 19 tests, no AWS needed
 ```
 
