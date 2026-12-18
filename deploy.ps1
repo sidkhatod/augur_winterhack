@@ -67,9 +67,11 @@ Check "sam build (try -UseContainer if a package failed to build)"
 Step "sam deploy (first run takes 3-6 minutes)"
 $effort = if ($env:REASONING_EFFORT) { $env:REASONING_EFFORT } else { "" }
 $api = if ($env:LLM_API) { $env:LLM_API } else { "converse" }
+$overrides = @("ChatModelId=$ModelId", "FastModelId=$ModelId", "AlertEmail=$AlertEmail", "LlmApi=$api")
+if ($effort) { $overrides += "ReasoningEffort=$effort" }   # SAM rejects empty values
 sam deploy --stack-name $Stack --region $Region --resolve-s3 --capabilities CAPABILITY_IAM `
   --no-confirm-changeset --no-fail-on-empty-changeset `
-  --parameter-overrides "ChatModelId=$ModelId" "FastModelId=$ModelId" "AlertEmail=$AlertEmail" "ReasoningEffort=$effort" "LlmApi=$api"
+  --parameter-overrides $overrides
 Check "sam deploy"
 
 Step "Reading stack outputs"
