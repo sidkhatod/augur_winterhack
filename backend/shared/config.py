@@ -1,0 +1,34 @@
+"""Runtime configuration, read once from environment variables set by the SAM template.
+
+No IDs or ARNs live in code: every one comes from a SAM parameter, so the public
+repo never carries account-specific values.
+"""
+import os
+
+REGION = os.environ.get("AWS_REGION", "ap-south-1")
+
+# Models (Bedrock inference profile IDs)
+CHAT_MODEL_ID = os.environ.get("CHAT_MODEL_ID", "global.openai.gpt-6-luna")
+FAST_MODEL_ID = os.environ.get("FAST_MODEL_ID", CHAT_MODEL_ID)  # extraction, classifier, SOAP
+
+# Bedrock resources created in the console
+KB_ID = os.environ.get("KB_ID", "")
+GUARDRAIL_ID = os.environ.get("GUARDRAIL_ID", "")
+GUARDRAIL_VERSION = os.environ.get("GUARDRAIL_VERSION", "DRAFT")
+
+# DynamoDB tables
+STUDENTS_TABLE = os.environ.get("STUDENTS_TABLE", "augur-students")
+CHECKINS_TABLE = os.environ.get("CHECKINS_TABLE", "augur-checkins")
+FLAGS_TABLE = os.environ.get("FLAGS_TABLE", "augur-flags")
+MESSAGES_TABLE = os.environ.get("MESSAGES_TABLE", "augur-messages")
+AUDIT_TABLE = os.environ.get("AUDIT_TABLE", "augur-audit")
+
+# Escalation
+ALERT_TOPIC_ARN = os.environ.get("ALERT_TOPIC_ARN", "")
+CAMPUS_EMERGENCY_NUMBER = os.environ.get("CAMPUS_EMERGENCY_NUMBER", "your campus emergency number")
+DEFAULT_INSTITUTION = os.environ.get("DEFAULT_INSTITUTION", "demo-campus")
+
+# Tunables
+HISTORY_MESSAGES = int(os.environ.get("HISTORY_MESSAGES", "20"))
+MESSAGE_TTL_DAYS = int(os.environ.get("MESSAGE_TTL_DAYS", "30"))
+LLM_TIMEOUT_SECONDS = float(os.environ.get("LLM_TIMEOUT_SECONDS", "20"))

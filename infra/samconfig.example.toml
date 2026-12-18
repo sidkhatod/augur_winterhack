@@ -1,0 +1,9 @@
+# Copy to infra/samconfig.toml (git-ignored) after your first `sam deploy --guided`, or let --guided create it.
+version = 0.1
+[default.deploy.parameters]
+stack_name = "augur"
+region = "ap-south-1"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+confirm_changeset = false
+parameter_overrides = "ChatModelId=global.openai.gpt-6-luna FastModelId=global.openai.gpt-6-luna AlertEmail=you@example.com"

@@ -1,0 +1,60 @@
+# Augur risk rules: readable and tunable by a counsellor without changing code.
+# Every condition in `when` must hold. The highest tier that fires wins.
+# Tiers, lowest to highest: watch, elevated, high. (Live chat alerts are "high" or "imminent".)
+#
+# Condition vocabulary
+#   <signal>: { trend: decreasing|increasing, recent_mean_below: x, recent_mean_above: x,
+#               mw_lower_p_below: p, mw_higher_p_below: p, min_points: n }
+#   engagement: { days_since_checkin_over: n }
+#   emotion_days_at_least: { <emotion>: n }      # days in the last 7 with that emotion
+#   previous_tier_at_least: <tier>               # tier of the student's last open trend flag
+# Signals: mood (1-10), sleep_hours, social_contact (0-3), stress (1-10)
+
+version: 1
+rules:
+  - id: withdrawal_and_poor_sleep
+    tier: elevated
+    explain: "Sleep and social contact have both been falling over the last two weeks"
+    when:
+      sleep_hours: { trend: decreasing, min_points: 7 }
+      social_contact: { trend: decreasing, min_points: 7 }
+
+  - id: low_mood_shift
+    tier: elevated
+    explain: "This week's mood is clearly below this student's usual level"
+    when:
+      mood: { mw_lower_p_below: 0.05, recent_mean_below: 5 }
+
+  - id: sustained_mood_decline
+    tier: elevated
+    explain: "Mood has been trending down and is now low"
+    when:
+      mood: { trend: decreasing, recent_mean_below: 5, min_points: 7 }
+
+  - id: rising_stress_short_sleep
+    tier: watch
+    explain: "Stress is rising while sleep is short"
+    when:
+      stress: { mw_higher_p_below: 0.05, recent_mean_above: 7 }
+      sleep_hours: { recent_mean_below: 6 }
+
+  - id: persistent_hopelessness
+    tier: elevated
+    explain: "Hopelessness came up on 3 or more days this week"
+    when:
+      emotion_days_at_least: { hopelessness: 3 }
+
+  - id: broad_decline
+    tier: high
+    explain: "Mood, sleep and social contact are all declining together"
+    when:
+      mood: { trend: decreasing, min_points: 7 }
+      sleep_hours: { trend: decreasing, min_points: 7 }
+      social_contact: { trend: decreasing, min_points: 7 }
+
+  - id: went_quiet
+    tier: high
+    explain: "An already-flagged student has stopped checking in"
+    when:
+      engagement: { days_since_checkin_over: 4 }
+      previous_tier_at_least: elevated

@@ -1,0 +1,5 @@
+pydantic>=2.7,<3
+pyyaml>=6,<7
+openai>=2
+strands-agents[openai]>=1.70,<2
+aws-bedrock-token-generator>=1.1,<2

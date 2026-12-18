@@ -1,0 +1,75 @@
+import { fetchAuthSession } from "aws-amplify/auth";
+
+const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = (await fetchAuthSession()).tokens?.idToken?.toString();
+  const res = await fetch(BASE + path, {
+    ...init,
+    headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, body.error ?? res.statusText);
+  return body as T;
+}
+
+export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
+export const put = <T,>(path: string, body: unknown) => api<T>(path, { method: "PUT", body: JSON.stringify(body) });
+
+export async function myGroups(): Promise<string[]> {
+  const payload = (await fetchAuthSession()).tokens?.idToken?.payload ?? {};
+  const g = payload["cognito:groups"];
+  return Array.isArray(g) ? (g as string[]) : [];
+}
+
+// ---- types (mirror backend/shared/models.py) ----
+export type Consent = {
+  companion: boolean;
+  trend_analysis: boolean;
+  counsellor_flags: boolean;
+  counsellor_excerpts: boolean;
+  model_improvement: boolean;
+};
+export type Me = { student_id: string; name: string; institution_id: string; consent: Consent | null; roles: string[] };
+export type Resource = { name: string; phone: string; alt?: string };
+export type ChatReply = { reply: string; crisis: boolean; risk_level: number; crisis_resources: Resource[] };
+export type Message = { role: "user" | "assistant"; text: string; ts?: string; crisis?: boolean; resources?: Resource[] };
+export type CheckInRow = {
+  date: string;
+  mood?: number;
+  sleep_hours?: number;
+  stress?: number;
+  social_contact?: number;
+  emotions?: string[];
+  journal?: string;
+};
+export type Flag = {
+  flag_id: string;
+  student_id: string;
+  student_name?: string;
+  kind: "alert" | "trend" | "request";
+  tier: "watch" | "elevated" | "high" | "imminent";
+  level?: number;
+  status: string;
+  explanations: string[];
+  origin?: string;
+  created_at: string;
+  acknowledged_at?: string;
+};
+export type Soap = { subjective: string; objective: string; assessment: string; plan: string; label: string };
+export type StudentDetail = {
+  student: { student_id: string; name: string; consent: Consent };
+  series: CheckInRow[];
+  flags: Flag[];
+  rules: { id: string; tier: string; explain: string }[];
+  reports: Record<string, Record<string, unknown>> | null;
+  soap: Soap | null;
+};

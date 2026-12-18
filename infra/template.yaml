@@ -1,0 +1,352 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Augur - AI wellbeing companion and early-warning system for campuses (Winter Hacks 2026)
+
+Parameters:
+  ChatModelId:
+    Type: String
+    Default: global.openai.gpt-6-luna
+    Description: Bedrock inference profile ID for the companion
+  FastModelId:
+    Type: String
+    Default: global.openai.gpt-6-luna
+    Description: Profile ID for extraction, safety classifier and SOAP drafts
+  ReasoningEffort:
+    Type: String
+    Default: low
+    Description: reasoning_effort sent to the model; empty string omits it
+  KnowledgeBaseId:
+    Type: String
+    Default: ''
+  GuardrailId:
+    Type: String
+    Default: ''
+  GuardrailVersion:
+    Type: String
+    Default: DRAFT
+  AlertEmail:
+    Type: String
+    Default: ''
+    Description: Counsellor email that receives crisis alerts (confirm the SNS subscription email)
+  CampusEmergencyNumber:
+    Type: String
+    Default: 'your campus emergency number'
+  DefaultInstitution:
+    Type: String
+    Default: demo-campus
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    CodeUri: ../backend/
+    Timeout: 30
+    MemorySize: 512
+    Environment:
+      Variables:
+        CHAT_MODEL_ID: !Ref ChatModelId
+        FAST_MODEL_ID: !Ref FastModelId
+        REASONING_EFFORT: !Ref ReasoningEffort
+        KB_ID: !Ref KnowledgeBaseId
+        GUARDRAIL_ID: !Ref GuardrailId
+        GUARDRAIL_VERSION: !Ref GuardrailVersion
+        STUDENTS_TABLE: !Ref StudentsTable
+        CHECKINS_TABLE: !Ref CheckInsTable
+        FLAGS_TABLE: !Ref FlagsTable
+        MESSAGES_TABLE: !Ref MessagesTable
+        AUDIT_TABLE: !Ref AuditTable
+        ALERT_TOPIC_ARN: !Ref AlertTopic
+        CAMPUS_EMERGENCY_NUMBER: !Ref CampusEmergencyNumber
+        DEFAULT_INSTITUTION: !Ref DefaultInstitution
+
+Resources:
+  # ---------------- Identity ----------------
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: augur-users
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy: { MinimumLength: 8, RequireNumbers: true, RequireSymbols: false, RequireUppercase: false, RequireLowercase: true }
+      Schema:
+        - { Name: email, AttributeDataType: String, Required: true, Mutable: true }
+        - { Name: given_name, AttributeDataType: String, Required: false, Mutable: true }
+        - { Name: institution, AttributeDataType: String, Mutable: true }
+      LambdaConfig:
+        PostConfirmation: !GetAtt PostConfirmationFunction.Arn
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: augur-web
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+
+  StudentsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: students }
+
+  CounsellorsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: counsellors }
+
+  PostConfirmationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: auth.post_confirmation.lambda_handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: cognito-idp:AdminAddUserToGroup
+              Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+
+  PostConfirmationPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PostConfirmationFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
+  # ---------------- API ----------------
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowHeaders: [Authorization, Content-Type]
+        AllowMethods: [GET, POST, PUT, OPTIONS]
+      Auth:
+        DefaultAuthorizer: Cognito
+        Authorizers:
+          Cognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience: [!Ref UserPoolClient]
+
+  # ---------------- Data (encrypted, PITR on) ----------------
+  StudentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: student_id, AttributeType: S }]
+      KeySchema: [{ AttributeName: student_id, KeyType: HASH }]
+      SSESpecification: { SSEEnabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  CheckInsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: student_id, AttributeType: S }
+        - { AttributeName: date, AttributeType: S }
+      KeySchema:
+        - { AttributeName: student_id, KeyType: HASH }
+        - { AttributeName: date, KeyType: RANGE }
+      SSESpecification: { SSEEnabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  FlagsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: institution_id, AttributeType: S }
+        - { AttributeName: flag_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: institution_id, KeyType: HASH }
+        - { AttributeName: flag_id, KeyType: RANGE }
+      SSESpecification: { SSEEnabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  MessagesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: student_id, AttributeType: S }
+        - { AttributeName: ts, AttributeType: S }
+      KeySchema:
+        - { AttributeName: student_id, KeyType: HASH }
+        - { AttributeName: ts, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  AuditTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: audit_id, AttributeType: S }]
+      KeySchema: [{ AttributeName: audit_id, KeyType: HASH }]
+      SSESpecification: { SSEEnabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+
+  # ---------------- Escalation ----------------
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: augur-crisis-alerts
+      KmsMasterKeyId: alias/aws/sns
+
+  AlertEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # ---------------- Functions ----------------
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: health.handler.lambda_handler
+      Events:
+        Get: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /health, Method: GET } }
+
+  StudentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: student.handler.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StudentsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
+      Events:
+        Me: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me, Method: GET } }
+        Consent: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/consent, Method: PUT } }
+
+  CheckInFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: checkin.handler.lambda_handler
+      Timeout: 45
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StudentsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref CheckInsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FlagsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+                - bedrock:CallWithBearerToken
+                - bedrock:ApplyGuardrail
+                - bedrock:Retrieve
+              Resource: '*'
+      Events:
+        Post: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /checkins, Method: POST } }
+        List: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /checkins, Method: GET } }
+
+  FeaturesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: features.worker.lambda_handler
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref CheckInsTable }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+                - bedrock:CallWithBearerToken
+                - bedrock:ApplyGuardrail
+                - bedrock:Retrieve
+              Resource: '*'
+
+  ChatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: chat.handler.lambda_handler
+      Timeout: 60
+      MemorySize: 1024
+      Environment:
+        Variables:
+          FEATURES_FUNCTION: !Ref FeaturesFunction
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StudentsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref CheckInsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FlagsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref MessagesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+        - LambdaInvokePolicy: { FunctionName: !Ref FeaturesFunction }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+                - bedrock:CallWithBearerToken
+                - bedrock:ApplyGuardrail
+                - bedrock:Retrieve
+              Resource: '*'
+      Events:
+        Post: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /chat, Method: POST } }
+        History: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /chat/history, Method: GET } }
+
+  InsightsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: insights.nightly.lambda_handler
+      Timeout: 300
+      MemorySize: 1024
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StudentsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref CheckInsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FlagsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+                - bedrock:CallWithBearerToken
+                - bedrock:ApplyGuardrail
+                - bedrock:Retrieve
+              Resource: '*'
+      Events:
+        Nightly:
+          Type: Schedule
+          Properties:
+            Schedule: cron(30 20 * * ? *)   # 02:00 IST
+            Input: '{"source": "schedule"}'
+        RunNow: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /admin/run-insights, Method: POST } }
+
+  CounsellorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: counsellor.handler.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StudentsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CheckInsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FlagsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
+      Events:
+        Flags: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /flags, Method: GET } }
+        Student: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/students/{studentId}', Method: GET } }
+        Ack: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/flags/ack', Method: POST } }
+        Outcome: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/flags/outcome', Method: POST } }
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  AlertTopicArn:
+    Value: !Ref AlertTopic
+  StudentsTable: { Value: !Ref StudentsTable }
+  CheckInsTable: { Value: !Ref CheckInsTable }
+  FlagsTable: { Value: !Ref FlagsTable }

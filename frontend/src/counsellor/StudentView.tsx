@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { api, post, type StudentDetail } from "../api";
+
+const short = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+function Series({ data, k, label, max, from }: { data: StudentDetail["series"]; k: string; label: string; max: number; from?: string }) {
+  return (
+    <div className="mini">
+      <div className="mini-label">{label}</div>
+      <ResponsiveContainer width="100%" height={140}>
+        <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -20 }}>
+          <CartesianGrid stroke="var(--grid)" vertical={false} />
+          {from && <ReferenceArea x1={from} x2={data[data.length - 1]?.date} fill="var(--warn-tint)" />}
+          <XAxis dataKey="date" tickFormatter={short} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+          <YAxis domain={[0, max]} tick={{ fontSize: 11 }} />
+          <Tooltip labelFormatter={(d) => short(String(d))} />
+          <Line type="monotone" dataKey={k} stroke="var(--accent)" strokeWidth={2} dot={{ r: 2 }} connectNulls />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+const OUTCOMES = [
+  ["confirmed", "Concern confirmed, following up"],
+  ["already_in_care", "Already in care"],
+  ["not_a_concern", "Not a concern"],
+] as const;
+
+export default function StudentView() {
+  const { id } = useParams();
+  const [d, setD] = useState<StudentDetail | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(() => api<StudentDetail>(`/students/${id}`).then(setD).catch((e) => setError(e.message)), [id]);
+  useEffect(() => { load(); }, [load]);
+
+  if (error) return <p className="error">{error}</p>;
+  if (!d) return <p className="muted">Loading…</p>;
+  const active = d.flags.filter((f) => f.status === "open" || f.status === "acknowledged");
+  const flagged = d.series.length > 7 ? d.series[d.series.length - 7].date : undefined;
+  const close = async (flag_id: string, outcome: string) => {
+    await post("/flags/outcome", { flag_id, outcome });
+    await load();
+  };
+
+  return (
+    <section>
+      <Link to="/queue" className="link">← Back to queue</Link>
+      <h1>{d.student.name}</h1>
+      <div className="grid">
+        <div className="card">
+          <h2>Why Augur flagged this</h2>
+          {active.length === 0 && <p className="muted">No open flags.</p>}
+          {active.map((f) => (
+            <div key={f.flag_id} className="why">
+              <span className={`tier ${f.tier}`}>{f.tier}</span> <b>{f.kind === "alert" ? "Live alert" : f.kind === "request" ? "Asked for a counsellor" : "Pattern"}</b>
+              <ul>{f.explanations.map((e) => <li key={e}>{e}</li>)}</ul>
+              <div className="row wrap">
+                {OUTCOMES.map(([o, label]) => <button key={o} onClick={() => close(f.flag_id, o)}>{label}</button>)}
+              </div>
+            </div>
+          ))}
+          {d.soap && (
+            <div className="soap">
+              <div className="soap-label">{d.soap.label}</div>
+              {(["subjective", "objective", "assessment", "plan"] as const).map((k) =>
+                d.soap![k] ? <p key={k}><b>{k[0].toUpperCase()}</b> {d.soap![k]}</p> : null)}
+            </div>
+          )}
+        </div>
+        <div className="card">
+          <h2>Last 3 weeks <span className="muted small">(shaded: this week)</span></h2>
+          <Series data={d.series} k="mood" label="Mood (1-10)" max={10} from={flagged} />
+          <Series data={d.series} k="sleep_hours" label="Sleep (hours)" max={12} from={flagged} />
+          <Series data={d.series} k="social_contact" label="Time with people (0-3)" max={3} from={flagged} />
+          <Series data={d.series} k="stress" label="Stress (1-10)" max={10} from={flagged} />
+        </div>
+      </div>
+      {d.student.consent?.counsellor_excerpts && d.series.some((r) => r.journal) && (
+        <div className="card">
+          <h2>Shared journal lines</h2>
+          {d.series.filter((r) => r.journal).map((r) => <p key={r.date}><span className="muted small">{short(r.date)}</span> {r.journal}</p>)}
+        </div>
+      )}
+    </section>
+  );
+}
