@@ -32,7 +32,7 @@ Third-party packages ship as one Lambda layer, `layer/deps.zip`, built for Linux
 
 ## 0. Tools
 
-- Python **3.12** (must match the Lambda runtime for `sam build`), Node 20+, git
+- Python **3.12** (must match the Lambda runtime for `sam build`), **Node 22.12+** (Vite 8), git
 - AWS CLI v2 and AWS SAM CLI, from their official installers
 - `aws configure sso` (or `aws configure`), region `ap-south-1`; check with `aws sts get-caller-identity`
 
