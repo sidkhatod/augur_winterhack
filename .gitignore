@@ -16,3 +16,4 @@ dist/
 .env.local
 *.pem
 frontend/package-lock.json
+deploy-outputs.json

@@ -1,0 +1,106 @@
+# One-shot setup for Augur on Windows (PowerShell). Run from the repo root:
+#   powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -AlertEmail you@mail.com -StudentEmail s@mail.com -CounsellorEmail c@mail.com -DemoPassword 'demo1234pass'
+#
+# Needs: AWS CLI v2 signed in (aws sts get-caller-identity works), AWS SAM CLI, Python 3.12 (py launcher).
+# Steps: smoke test -> sam build -> sam deploy -> write frontend\.env.local -> demo users -> demo data.
+# Safe to re-run: every step is idempotent.
+
+param(
+  [Parameter(Mandatory = $true)] [string] $AlertEmail,
+  [Parameter(Mandatory = $true)] [string] $StudentEmail,
+  [Parameter(Mandatory = $true)] [string] $CounsellorEmail,
+  [Parameter(Mandatory = $true)] [string] $DemoPassword,
+  [string] $ModelId = "global.openai.gpt-6-luna",
+  [string] $Stack = "augur",
+  [string] $Region = "ap-south-1",
+  [switch] $SkipSmoke,
+  [switch] $UseContainer
+)
+
+$ErrorActionPreference = "Stop"
+Set-Location $PSScriptRoot
+
+function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
+function Check($what) { if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: $what (exit $LASTEXITCODE). Paste the error above to Claude." -ForegroundColor Red; exit 1 } }
+
+Step "Checking tools"
+aws --version; Check "AWS CLI not found"
+sam --version; Check "SAM CLI not found"
+$who = aws sts get-caller-identity --query Account --output text; Check "AWS login (run 'aws configure sso' or 'aws configure' first)"
+Write-Host "AWS account: $who, region: $Region"
+py -3.12 --version
+if ($LASTEXITCODE -ne 0 -and -not $UseContainer) {
+  Write-Host "Python 3.12 not found. Install it, or re-run with -UseContainer (needs Docker Desktop)." -ForegroundColor Red; exit 1
+}
+
+Step "Python environment"
+if (-not (Test-Path ".venv")) { py -3.12 -m venv .venv; Check "venv" }
+& .\.venv\Scripts\python.exe -m pip install -q --upgrade pip
+& .\.venv\Scripts\python.exe -m pip install -q -r backend\requirements.txt boto3; Check "pip install"
+$py = (Resolve-Path ".\.venv\Scripts\python.exe").Path
+
+$env:AWS_REGION = $Region
+$env:AWS_DEFAULT_REGION = $Region
+$env:CHAT_MODEL_ID = $ModelId
+$env:FAST_MODEL_ID = $ModelId
+
+if (-not $SkipSmoke) {
+  Step "Smoke test: can the backend talk to $ModelId ?"
+  Push-Location backend
+  & $py ..\scripts\smoke_model.py
+  $code = $LASTEXITCODE
+  Pop-Location
+  if ($code -ne 0) {
+    Write-Host "Smoke test failed. If the error mentions reasoning_effort, re-run with: `$env:REASONING_EFFORT=''" -ForegroundColor Red
+    exit 1
+  }
+}
+
+Step "sam build"
+if ($UseContainer) { sam build -t infra\template.yaml --use-container } else { sam build -t infra\template.yaml }
+Check "sam build (try -UseContainer if a package failed to build)"
+
+Step "sam deploy (first run takes 3-6 minutes)"
+$effort = if ($null -ne $env:REASONING_EFFORT) { $env:REASONING_EFFORT } else { "low" }
+sam deploy --stack-name $Stack --region $Region --resolve-s3 --capabilities CAPABILITY_IAM `
+  --no-confirm-changeset --no-fail-on-empty-changeset `
+  --parameter-overrides "ChatModelId=$ModelId" "FastModelId=$ModelId" "AlertEmail=$AlertEmail" "ReasoningEffort=$effort"
+Check "sam deploy"
+
+Step "Reading stack outputs"
+$outs = aws cloudformation describe-stacks --stack-name $Stack --region $Region --query "Stacks[0].Outputs" --output json | ConvertFrom-Json
+Check "describe-stacks"
+$o = @{}; foreach ($x in $outs) { $o[$x.OutputKey] = $x.OutputValue }
+$o | ConvertTo-Json | Set-Content -Encoding utf8 deploy-outputs.json
+@"
+VITE_API_URL=$($o.ApiUrl)
+VITE_USER_POOL_ID=$($o.UserPoolId)
+VITE_USER_POOL_CLIENT_ID=$($o.UserPoolClientId)
+"@ | Set-Content -Encoding ascii frontend\.env.local
+Write-Host "API:        $($o.ApiUrl)"
+Write-Host "User pool:  $($o.UserPoolId)"
+Write-Host "Client ID:  $($o.UserPoolClientId)"
+Write-Host "Wrote frontend\.env.local and deploy-outputs.json (both git-ignored)."
+
+Step "Demo logins"
+$pool = $o.UserPoolId
+function MakeUser($email, $name, $group) {
+  aws cognito-idp admin-create-user --region $Region --user-pool-id $pool --username $email `
+    --user-attributes Name=email,Value=$email Name=email_verified,Value=true Name=given_name,Value=$name Name=custom:institution,Value=demo-campus `
+    --message-action SUPPRESS 2>$null | Out-Null
+  aws cognito-idp admin-set-user-password --region $Region --user-pool-id $pool --username $email --password $DemoPassword --permanent
+  Check "set password for $email (8+ chars, a number and a lowercase letter)"
+  aws cognito-idp admin-add-user-to-group --region $Region --user-pool-id $pool --username $email --group-name $group
+  Check "add $email to $group"
+  Write-Host "ready: $email ($group)"
+}
+MakeUser $StudentEmail "Riya" "students"
+MakeUser $CounsellorEmail "Dr. Sen" "counsellors"
+
+Step "Synthetic demo data"
+& $py scripts\seed_demo.py --stack $Stack --region $Region; Check "seed"
+
+Step "Done"
+Write-Host "1. Check $AlertEmail for the AWS SNS 'Subscription Confirmation' mail and click the link." -ForegroundColor Green
+Write-Host "2. Frontend: cd frontend; npm install; npm run dev  -> http://localhost:5173" -ForegroundColor Green
+Write-Host "3. Sign in as $CounsellorEmail and press 'Run insights now'." -ForegroundColor Green
