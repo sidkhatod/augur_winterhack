@@ -12,6 +12,7 @@ os.environ.update({
     "AWS_REGION": "ap-south-1", "AWS_DEFAULT_REGION": "ap-south-1",
     "AWS_ACCESS_KEY_ID": "testing", "AWS_SECRET_ACCESS_KEY": "testing",
     "GUARDRAIL_ID": "", "ALERT_TOPIC_ARN": "", "FEATURES_FUNCTION": "",
+    "LLM_API": "hf", "LLM_API_KEY": "hf_test_dummy",
 })
 
 

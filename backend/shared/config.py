@@ -8,7 +8,7 @@ import os
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
 
 # Models (Bedrock inference profile IDs)
-CHAT_MODEL_ID = os.environ.get("CHAT_MODEL_ID", "global.openai.gpt-6-luna")
+CHAT_MODEL_ID = os.environ.get("CHAT_MODEL_ID", "openai/gpt-oss-120b:fastest")
 FAST_MODEL_ID = os.environ.get("FAST_MODEL_ID", CHAT_MODEL_ID)  # extraction, classifier, SOAP
 
 # Bedrock resources created in the console

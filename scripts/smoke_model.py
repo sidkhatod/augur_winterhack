@@ -1,6 +1,6 @@
 """Run this FIRST from your laptop: proves the model profile, the endpoint and forced tool calls work.
 
-    cd backend && AWS_REGION=ap-south-1 CHAT_MODEL_ID=global.openai.gpt-6-luna python ../scripts/smoke_model.py
+    cd backend && LLM_API=hf HF_TOKEN=hf_... CHAT_MODEL_ID=openai/gpt-oss-120b:fastest python ../scripts/smoke_model.py
 """
 import os
 import sys

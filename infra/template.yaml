@@ -5,21 +5,26 @@ Description: Augur - AI wellbeing companion and early-warning system for campuse
 Parameters:
   ChatModelId:
     Type: String
-    Default: global.openai.gpt-6-luna
-    Description: Bedrock inference profile ID for the companion
+    Default: openai/gpt-oss-120b:fastest
+    Description: Model for the companion (Hugging Face model ID, or a Bedrock profile ID with LlmApi=converse)
   FastModelId:
     Type: String
-    Default: global.openai.gpt-6-luna
-    Description: Profile ID for extraction, safety classifier and SOAP drafts
+    Default: openai/gpt-oss-120b:fastest
+    Description: Model for extraction, safety classifier and SOAP drafts
   ReasoningEffort:
     Type: String
-    Default: ''
+    Default: low
     Description: Optional reasoning_effort for the model (e.g. low); empty uses the model default
   LlmApi:
     Type: String
-    Default: converse
-    AllowedValues: [converse, openai]
-    Description: converse = Bedrock Converse with IAM signing; openai = OpenAI-compatible endpoint
+    Default: hf
+    AllowedValues: [hf, converse, bedrock_openai]
+    Description: hf = Hugging Face Inference Providers; converse = Bedrock Converse; bedrock_openai = Bedrock OpenAI-compatible endpoint
+  LlmApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Hugging Face token (fine-grained, "Make calls to Inference Providers" only). Never commit it.
   KnowledgeBaseId:
     Type: String
     Default: ''
@@ -57,6 +62,7 @@ Globals:
         FAST_MODEL_ID: !Ref FastModelId
         REASONING_EFFORT: !Ref ReasoningEffort
         LLM_API: !Ref LlmApi
+        LLM_API_KEY: !Ref LlmApiKey
         KB_ID: !Ref KnowledgeBaseId
         GUARDRAIL_ID: !Ref GuardrailId
         GUARDRAIL_VERSION: !Ref GuardrailVersion

@@ -20,7 +20,13 @@ The app works after step 4. Steps 5 and 6 make it safer and better grounded; unt
 
 ## Fast path (Windows)
 
-After step 0, one command does steps 1, 2, 3 and 7 and writes `frontend\.env.local`:
+Set your Hugging Face token in the shell first (fine-grained token with only "Make calls to Inference Providers"; never paste it in chat or commit it):
+
+```powershell
+$env:HF_TOKEN = "hf_..."
+```
+
+Then one command does steps 1, 2, 3 and 7 and writes `frontend\.env.local`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -AlertEmail you@mail.com -StudentEmail s@mail.com -CounsellorEmail c@mail.com -DemoPassword "demo1234pass"

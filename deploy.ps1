@@ -10,7 +10,7 @@ param(
   [Parameter(Mandatory = $true)] [string] $StudentEmail,
   [Parameter(Mandatory = $true)] [string] $CounsellorEmail,
   [Parameter(Mandatory = $true)] [string] $DemoPassword,
-  [string] $ModelId = "global.openai.gpt-6-luna",
+  [string] $ModelId = "openai/gpt-oss-120b:fastest",
   [string] $Stack = "augur",
   [string] $Region = "ap-south-1",
   [switch] $SkipSmoke,
@@ -41,6 +41,14 @@ $py = (Resolve-Path ".\.venv\Scripts\python.exe").Path
 
 $env:AWS_REGION = $Region
 $env:AWS_DEFAULT_REGION = $Region
+$api = if ($env:LLM_API) { $env:LLM_API } else { "hf" }
+$env:LLM_API = $api
+if ($api -eq "hf" -and -not $env:HF_TOKEN) {
+  Write-Host "Set your Hugging Face token first (it is never printed or committed):" -ForegroundColor Red
+  Write-Host '  $env:HF_TOKEN = "hf_..."' -ForegroundColor Red
+  exit 1
+}
+if (-not $env:REASONING_EFFORT) { $env:REASONING_EFFORT = "low" }
 $env:CHAT_MODEL_ID = $ModelId
 $env:FAST_MODEL_ID = $ModelId
 
@@ -65,10 +73,10 @@ if ($UseContainer) { sam build -t infra\template.yaml --use-container } else { s
 Check "sam build (try -UseContainer if a package failed to build)"
 
 Step "sam deploy (first run takes 3-6 minutes)"
-$effort = if ($env:REASONING_EFFORT) { $env:REASONING_EFFORT } else { "" }
-$api = if ($env:LLM_API) { $env:LLM_API } else { "converse" }
+$effort = $env:REASONING_EFFORT
 $overrides = @("ChatModelId=$ModelId", "FastModelId=$ModelId", "AlertEmail=$AlertEmail", "LlmApi=$api")
 if ($effort) { $overrides += "ReasoningEffort=$effort" }   # SAM rejects empty values
+if ($env:HF_TOKEN) { $overrides += "LlmApiKey=$($env:HF_TOKEN)" }
 sam deploy --stack-name $Stack --region $Region --resolve-s3 --capabilities CAPABILITY_IAM `
   --no-confirm-changeset --no-fail-on-empty-changeset `
   --parameter-overrides $overrides

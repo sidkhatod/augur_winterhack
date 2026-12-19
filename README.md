@@ -30,10 +30,10 @@ Counsellor UI  ──┼─ Cognito ─ API GW ──┤
 | Layer | AWS services |
 |---|---|
 | Identity and API | Amazon Cognito (students / counsellors groups), API Gateway HTTP API with JWT authorizer |
-| 1 Sensing | AWS Lambda, Amazon Bedrock (structured extraction via forced tool calls), DynamoDB |
-| 2 Companion | Strands Agents SDK, Amazon Bedrock (OpenAI GPT-6 Luna via cross-Region inference), Bedrock Knowledge Bases on Amazon S3 Vectors |
-| 3 Safety | Amazon Bedrock Guardrails (ApplyGuardrail), Amazon SNS, DynamoDB audit log |
-| 4 Insights | Amazon EventBridge schedule, Lambda (pure-Python Mann-Kendall / Mann-Whitney), Bedrock for SOAP drafts |
+| 1 Sensing | AWS Lambda, DynamoDB, LLM structured extraction via forced tool calls |
+| 2 Companion | Strands Agents SDK (AWS open source) driving `openai/gpt-oss-120b` via Hugging Face Inference Providers; CBT library bundled, with Bedrock Knowledge Bases on S3 Vectors supported |
+| 3 Safety | Multilingual lexicon + LLM triage, Amazon Bedrock Guardrails when available, Amazon SNS, DynamoDB audit log |
+| 4 Insights | Amazon EventBridge schedule, Lambda (pure-Python Mann-Kendall / Mann-Whitney), LLM SOAP drafts |
 | Hosting | AWS Amplify Hosting, AWS SAM |
 
 ## Repo map
@@ -70,7 +70,8 @@ python scripts/seed_demo.py --stack augur             # synthetic demo cohort
 - Augur is a support tool, **not a medical device**, and it never diagnoses. The lexicon, classifier prompt and responses need review by a clinician before any real pilot.
 - Students choose what is shared (5 consent toggles). Journal text is stored only if the student allows counsellors to read it; otherwise only derived labels are kept. Imminent-risk escalation is disclosed up front.
 - All demo data is **synthetic** (`scripts/demo_data.py`).
-- Data residency: tables, functions and logs live in Mumbai. The model is called through a **global** cross-Region inference profile, so prompts may be processed outside India. For production we would switch to an India geographic profile (for example `in.openai.gpt-5.6-luna`), which is a one-parameter change.
+- **Model provider:** our AWS account was blocked from Amazon Bedrock model invocation during the event ("Operation not allowed" on every model; AWS Support case open). The language model therefore runs through **Hugging Face Inference Providers** (`openai/gpt-oss-120b`). Everything else runs on AWS. `shared/llm.py` switches back to Bedrock with one parameter (`LlmApi=converse`).
+- **Data residency:** tables, functions and logs live in Mumbai, but prompts go to a third-party inference provider outside India. Production would use Bedrock with an India geographic inference profile.
 - The idea and user research come from our Startup Sprint 2024 work at IIT Guwahati. **All code in this repo was written during Winter Hacks, 17–20 Dec 2026**, with AI assistance (see the writeup's AI tools section).
 
 ## License
