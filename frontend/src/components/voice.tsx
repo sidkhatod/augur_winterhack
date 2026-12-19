@@ -14,7 +14,7 @@ const RecCtor = (window as unknown as { SpeechRecognition?: new () => Rec; webki
 export function MicButton({ onText, lang = "en-IN" }: { onText: (t: string) => void; lang?: string }) {
   const [on, setOn] = useState(false);
   const rec = useRef<Rec | null>(null);
-  useEffect(() => () => rec.current?.stop(), []);
+  useEffect(() => () => { rec.current?.stop(); }, []);
   if (!RecCtor) return null;
 
   const toggle = () => {

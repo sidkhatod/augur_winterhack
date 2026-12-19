@@ -11,7 +11,7 @@ const LABELS: { key: keyof Consent; title: string; locked?: boolean }[] = [
 ];
 
 export default function Settings({ me, onChange }: { me: Me; onChange: (m: Me) => void }) {
-  const { signOut } = useAuthenticator((c) => [c.user]);
+  const { signOut } = useAuthenticator((c) => [c.user]);  // Provider is mounted in main.tsx, also in mock mode
   const [c, setC] = useState<Consent>(me.consent!);
   const [saved, setSaved] = useState(false);
   const [confirm, setConfirm] = useState("");

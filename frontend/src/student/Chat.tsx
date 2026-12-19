@@ -13,7 +13,9 @@ export default function Chat({ name }: { name: string }) {
   useEffect(() => {
     api<{ messages: Message[] }>("/chat/history").then((r) => setMessages(r.messages)).catch(() => {});
   }, []);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [messages, busy]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth" });  // braces: newer browsers return a Promise here
+  }, [messages, busy]);
 
   const send = async () => {
     const msg = text.trim();

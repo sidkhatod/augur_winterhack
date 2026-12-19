@@ -100,7 +100,9 @@ cp .env.example .env.local      # fill in ApiUrl, UserPoolId, UserPoolClientId f
 npm install && npm run dev      # http://localhost:5173
 ```
 
-On Amplify Hosting (gives the judges a public URL):
+**Offline UI work (no AWS, no login):** `npm run dev:mock`, then open http://localhost:5173/?role=student or `?role=counsellor`. Sample data only.
+
+On Amplify Hosting (gives the judges a public URL; `deploy_frontend.ps1` does this automatically):
 
 1. AWS console → Amplify → *Create new app* → GitHub → this repo, branch `main`. It finds `amplify.yml` (app root `frontend`).
 2. *Advanced settings → Environment variables*: add the three `VITE_` values.

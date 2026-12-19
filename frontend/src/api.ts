@@ -1,4 +1,5 @@
 import { fetchAuthSession } from "aws-amplify/auth";
+import { MOCK, mockApi, mockRole } from "./mock";
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 
@@ -11,6 +12,7 @@ export class ApiError extends Error {
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  if (MOCK) return (await mockApi(path, init)) as T;
   const token = (await fetchAuthSession()).tokens?.idToken?.toString();
   const res = await fetch(BASE + path, {
     ...init,
@@ -25,6 +27,7 @@ export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: 
 export const put = <T,>(path: string, body: unknown) => api<T>(path, { method: "PUT", body: JSON.stringify(body) });
 
 export async function myGroups(): Promise<string[]> {
+  if (MOCK) return mockRole() === "counsellor" ? ["counsellors"] : ["students"];
   const payload = (await fetchAuthSession()).tokens?.idToken?.payload ?? {};
   const g = payload["cognito:groups"];
   return Array.isArray(g) ? (g as string[]) : [];

@@ -25,7 +25,7 @@ AUDIT_TABLE = os.environ.get("AUDIT_TABLE", "augur-audit")
 
 # Escalation
 ALERT_TOPIC_ARN = os.environ.get("ALERT_TOPIC_ARN", "")
-CAMPUS_EMERGENCY_NUMBER = os.environ.get("CAMPUS_EMERGENCY_NUMBER", "your campus emergency number")
+CAMPUS_EMERGENCY_NUMBER = os.environ.get("CAMPUS_EMERGENCY_NUMBER", "")  # e.g. the counselling centre's 24x7 line
 DEFAULT_INSTITUTION = os.environ.get("DEFAULT_INSTITUTION", "demo-campus")
 
 # Tunables

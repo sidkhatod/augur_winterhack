@@ -16,11 +16,11 @@ TELE_MANAS = {"name": "Tele-MANAS (free, 24x7, many languages)", "phone": "14416
 
 
 def crisis_resources() -> list[dict]:
-    return [
-        TELE_MANAS,
-        {"name": "Campus emergency", "phone": config.CAMPUS_EMERGENCY_NUMBER},
-        {"name": "Emergency services", "phone": "112"},
-    ]
+    out = [TELE_MANAS]
+    if config.CAMPUS_EMERGENCY_NUMBER:  # only a real, configured number is ever shown
+        out.append({"name": "Campus emergency", "phone": config.CAMPUS_EMERGENCY_NUMBER})
+    out.append({"name": "Emergency services", "phone": "112"})
+    return out
 
 
 def crisis_message(level: int, name: str | None = None) -> str:

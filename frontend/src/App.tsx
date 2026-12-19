@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { Authenticator, useAuthenticator } from "@aws-amplify/ui-react";
 import { api, myGroups, type Me } from "./api";
+import { MOCK } from "./mock";
 import Consent from "./student/Consent";
 import CheckIn from "./student/CheckIn";
 import Chat from "./student/Chat";
@@ -14,7 +15,11 @@ import Analytics from "./counsellor/Analytics";
 function Brand() {
   return (
     <div className="brand">
-      <span className="brand-mark" aria-hidden>◐</span> Augur
+      <svg className="brand-mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor" />
+      </svg>
+      Augur
     </div>
   );
 }
@@ -66,6 +71,10 @@ function CounsellorApp() {
 
 function Shell() {
   const { user, signOut } = useAuthenticator((c) => [c.user]);
+  return <ShellView user={user} signOut={signOut} />;
+}
+
+function ShellView({ user, signOut }: { user: unknown; signOut: () => void }) {
   const [groups, setGroups] = useState<string[] | null>(null);
   useEffect(() => {
     myGroups().then(setGroups);
@@ -90,6 +99,7 @@ function Shell() {
 }
 
 export default function App({ formFields }: { formFields: Record<string, unknown> }) {
+  if (MOCK) return <ShellView user="mock" signOut={() => {}} />;
   return (
     <Authenticator
       formFields={formFields}

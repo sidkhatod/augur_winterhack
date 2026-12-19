@@ -39,7 +39,8 @@ Parameters:
     Description: Counsellor email that receives crisis alerts (confirm the SNS subscription email)
   CampusEmergencyNumber:
     Type: String
-    Default: 'your campus emergency number'
+    Default: ''
+    Description: The institution's 24x7 emergency or counselling line; shown on the crisis card only when set
   DefaultInstitution:
     Type: String
     Default: demo-campus
