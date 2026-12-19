@@ -204,6 +204,33 @@ def open_trend_flags(institution_id: str, student_id: str) -> list[dict]:
             if f.get("student_id") == student_id and f.get("kind") == "trend" and f.get("status") == "open"]
 
 
+# ---------- Erasure (student's right to delete) ----------
+
+def erase_student(student_id: str, institution_id: str) -> dict:
+    """Delete a student's check-ins, messages, flags and profile. The audit log keeps only the
+    fact that an erasure happened (no content), as a record of compliance."""
+    counts = {"checkins": 0, "messages": 0, "flags": 0}
+    for name, key, sk in ((config.CHECKINS_TABLE, "checkins", "date"), (config.MESSAGES_TABLE, "messages", "ts")):
+        t = table(name)
+        kwargs: dict = {"KeyConditionExpression": Key("student_id").eq(student_id),
+                        "ProjectionExpression": "#sk", "ExpressionAttributeNames": {"#sk": sk}}
+        while True:
+            resp = t.query(**kwargs)
+            with t.batch_writer() as b:
+                for item in resp.get("Items", []):
+                    b.delete_item(Key={"student_id": student_id, sk: item[sk]})
+                    counts[key] += 1
+            if "LastEvaluatedKey" not in resp:
+                break
+            kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
+    for f in list_flags(institution_id):
+        if f.get("student_id") == student_id:
+            table(config.FLAGS_TABLE).delete_item(Key={"institution_id": institution_id, "flag_id": f["flag_id"]})
+            counts["flags"] += 1
+    table(config.STUDENTS_TABLE).delete_item(Key={"student_id": student_id})
+    return counts
+
+
 # ---------- Audit (append-only) ----------
 
 def audit(action: str, actor: str, subject: str, detail: dict | None = None) -> None:

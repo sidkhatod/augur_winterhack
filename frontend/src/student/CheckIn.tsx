@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { post, type Resource } from "../api";
 import CrisisCard from "../components/CrisisCard";
+import { MicButton } from "../components/voice";
 
 type Result = { checkin: Record<string, unknown>; crisis: null | { message: string; resources: Resource[] } };
 
@@ -102,7 +103,10 @@ export default function CheckIn({ name }: { name: string }) {
         </>
       )}
       <label className="field">
-        Anything on your mind? <span className="muted">(optional)</span>
+        <span className="row-between">
+          <span>Anything on your mind? <span className="muted">(optional)</span></span>
+          <MicButton onText={(t) => setJournal((prev) => (prev ? prev + " " : "") + t)} />
+        </span>
         <textarea rows={3} maxLength={2000} value={journal} onChange={(e) => setJournal(e.target.value)}
           placeholder="A line or two is enough. English, Hindi or Hinglish." />
       </label>

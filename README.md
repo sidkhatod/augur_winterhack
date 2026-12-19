@@ -13,19 +13,13 @@ In our survey of 600+ students at IIT Guwahati, 70.3% of students who felt lonel
 - **Safety on every message**: a multilingual risk lexicon, an LLM triage classifier and Amazon Bedrock Guardrails. A high-risk message skips the AI, shows the crisis card (Tele-MANAS 14416, campus emergency, 112) and pages the on-call counsellor.
 - **Early warning**: each night, Mann-Kendall and Mann-Whitney tests run on each student's own baseline, readable rules turn the results into explained flags, and an AI-drafted SOAP note helps the counsellor prepare.
 - **Counsellor dashboard**: live alerts pinned on top, then patterns by priority, with 3-week charts, the rules that fired, and outcome buttons whose labels become training data. Unacknowledged alerts are re-paged every 15 minutes.
+- **Voice**: dictate check-ins and messages in the browser; replies read aloud by Amazon Polly (Indian English or Hindi).
+- **Privacy controls**: five consent toggles, changeable any time, and one-click deletion of all of a student's data.
 - **Campus analytics**: weekly campus trends (only for groups of 10+ students) and the funnel from flag raised to counsellor follow-up.
 
 ## Architecture
 
-```
-Student web app ─┐                     ┌─ Layer 1  Check-ins + LLM feature extraction ── DynamoDB feature rows
-Counsellor UI  ──┼─ Cognito ─ API GW ──┤
-                 │   (JWT)             ├─ Layer 3  Input gate (lexicon + classifier + Guardrail) ─┐
-                 │                     │           Output gate (Guardrail, regenerate once)       │ Level 2-3
-                 │                     ├─ Layer 2  Strands agent on Bedrock + CBT Knowledge Base ◄┘ skip AI
-                 │                     └─ Layer 4  EventBridge nightly: stats -> rules -> flags + SOAP draft
-                 └──────────── SNS crisis alerts -> on-call counsellor · Tele-MANAS 14416
-```
+![Augur architecture](docs/architecture.svg)
 
 | Layer | AWS services |
 |---|---|
@@ -47,11 +41,14 @@ backend/
   agent/       Strands companion, tools, system prompt, CBT library (Layer 2)
   chat/        POST /chat: gate -> companion -> gate
   insights/    stats, rules.yaml, rule engine, SOAP drafts, nightly job (Layer 4)
-  counsellor/  queue, student detail, acknowledge, outcomes
+  counsellor/  queue, student detail, acknowledge, outcomes, campus analytics
+  voice/       Amazon Polly read-aloud
+  student/     profile, consent, delete-my-data
 infra/template.yaml   all infrastructure (SAM)
 frontend/             React + Vite + Amplify UI
-scripts/              smoke test, demo seed, demo users, red-team runner
-tests/                21 unit tests + red-team cases
+scripts/              smoke test, demo seed, demo users, red-team runner, training-data export
+deploy.ps1            one-command deploy (smoke test, red team, SAM, demo data, Amplify)
+tests/                unit tests + red-team cases
 ```
 
 ## Run it

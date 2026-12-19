@@ -17,5 +17,10 @@ dist/
 *.pem
 frontend/package-lock.json
 deploy-outputs.json
+redteam-results.txt
+frontend-url.txt
+amplify-dist.zip
+amplify-rules.json
+training-data*.csv
 build/
 layer/deps.zip

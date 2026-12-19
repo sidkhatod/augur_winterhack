@@ -20,13 +20,13 @@ The app works after step 4. Steps 5 and 6 make it safer and better grounded; unt
 
 ## Fast path (Windows)
 
-Set your Hugging Face token in the shell first (fine-grained token with only "Make calls to Inference Providers"; never paste it in chat or commit it):
+Set your Hugging Face token in the shell first (fine-grained token with only "Make calls to Inference Providers"; never paste it in chat or commit it). The script stores it in AWS SSM Parameter Store as a SecureString; Lambdas read it from there:
 
 ```powershell
 $env:HF_TOKEN = "hf_..."
 ```
 
-Then one command does steps 1, 2, 3 and 7 and writes `frontend\.env.local`:
+Then one command runs the smoke test, the red-team suite (results in `redteam-results.txt`), the backend deploy, demo logins and data, and publishes the frontend on Amplify Hosting (URL in `frontend-url.txt`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -AlertEmail you@mail.com -StudentEmail s@mail.com -CounsellorEmail c@mail.com -DemoPassword "demo1234pass"
@@ -45,7 +45,7 @@ Third-party packages ship as one Lambda layer, `layer/deps.zip`, built for Linux
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows Git Bash: source .venv/Scripts/activate
 pip install -r layer/requirements.txt boto3 pytest "moto[dynamodb]"
-python -m pytest -q                                      # 21 tests, no AWS needed
+python -m pytest -q                                      # 25 tests, no AWS needed
 ```
 
 ## 1. Model smoke test (do this before deploying)

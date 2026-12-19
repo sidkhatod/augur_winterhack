@@ -31,11 +31,25 @@ class LLMError(Exception):
     pass
 
 
+_cached_key: str | None = None
+
+
 def _api_key() -> str:
+    """Key from the environment (local runs) or an SSM SecureString (Lambda), cached per container."""
+    global _cached_key
     key = os.environ.get("LLM_API_KEY") or os.environ.get("HF_TOKEN")
-    if not key:
-        raise LLMError("LLM_API_KEY / HF_TOKEN is not set")
-    return key
+    if key:
+        return key
+    if _cached_key:
+        return _cached_key
+    name = os.environ.get("LLM_API_KEY_PARAM")
+    if name:
+        import boto3
+
+        _cached_key = boto3.client("ssm", region_name=config.REGION).get_parameter(
+            Name=name, WithDecryption=True)["Parameter"]["Value"]
+        return _cached_key
+    raise LLMError("no model API key: set HF_TOKEN locally or LLM_API_KEY_PARAM in Lambda")
 
 
 # ---------------- OpenAI-compatible routes (hf, bedrock_openai) ----------------

@@ -6,6 +6,7 @@ import Consent from "./student/Consent";
 import CheckIn from "./student/CheckIn";
 import Chat from "./student/Chat";
 import MyWeek from "./student/MyWeek";
+import Settings from "./student/Settings";
 import Queue from "./counsellor/Queue";
 import StudentView from "./counsellor/StudentView";
 import Analytics from "./counsellor/Analytics";
@@ -33,11 +34,13 @@ function StudentApp() {
         <NavLink to="/checkin">Check-in</NavLink>
         <NavLink to="/chat">Talk</NavLink>
         <NavLink to="/week">My week</NavLink>
+        <NavLink to="/settings">Privacy</NavLink>
       </nav>
       <Routes>
         <Route path="/checkin" element={<CheckIn name={me.name} />} />
         <Route path="/chat" element={<Chat name={me.name} />} />
         <Route path="/week" element={<MyWeek />} />
+        <Route path="/settings" element={<Settings me={me} onChange={setMe} />} />
         <Route path="*" element={<Navigate to="/checkin" replace />} />
       </Routes>
     </>

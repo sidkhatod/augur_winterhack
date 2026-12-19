@@ -140,3 +140,25 @@ def test_analytics_suppresses_small_groups_and_counts_funnel(tables):
     assert all(w["mood"] is None or 1 <= w["mood"] <= 10 for w in shown)
     assert body["funnel"]["raised"] == 1 and body["funnel"]["acknowledged"] == 1
     assert counsellor.lambda_handler(api_event("GET /analytics", groups="students"), None)["statusCode"] == 403
+
+
+def test_delete_me_erases_student_data_but_not_others(tables, monkeypatch):
+    from checkin import handler as checkin
+    from shared import db
+    from student import handler as student
+
+    _consent(student)
+    monkeypatch.setattr("checkin.handler.input_gate", lambda t, c="": SafetyVerdict(risk_level=0))
+    checkin.lambda_handler(api_event("POST /checkins", body={"mood": 5, "sleep_hours": 6, "stress": 5, "social_contact": 1}), None)
+    db.put_message("stu-1", "user", "hello")
+    db.put_flag("demo-campus", {"student_id": "stu-1", "kind": "trend", "tier": "watch", "explanations": ["x"]})
+    db.put_flag("demo-campus", {"student_id": "other", "kind": "trend", "tier": "watch", "explanations": ["y"]})
+
+    r = student.lambda_handler(api_event("DELETE /me"), None)
+    body = json.loads(r["body"])
+    assert body["erased"] and body["checkins"] == 1 and body["messages"] == 1 and body["flags"] == 1
+    assert db.get_student("stu-1") is None
+    assert [f["student_id"] for f in db.list_flags("demo-campus")] == ["other"]
+    audits = tables.Table("augur-audit").scan()["Items"]
+    assert any(a["action"] == "student_erased" for a in audits)
+    assert not any("hello" in str(a) for a in audits)

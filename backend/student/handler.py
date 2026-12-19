@@ -1,4 +1,4 @@
-"""GET /me and PUT /me/consent."""
+"""GET /me, PUT /me/consent and DELETE /me (erase all of the student's data)."""
 from shared import db
 from shared.http import claims, groups, handle, parse, respond, user_id
 from shared.models import ConsentUpdate
@@ -9,6 +9,11 @@ def lambda_handler(event, context):
     sid = user_id(event)
     student = db.ensure_student(sid, claims(event))
     route = event.get("routeKey", "")
+
+    if route == "DELETE /me":
+        counts = db.erase_student(sid, student["institution_id"])
+        db.audit("student_erased", sid, sid, counts)  # counts only, no content
+        return respond(200, {"erased": True, **counts})
 
     if route == "PUT /me/consent":
         consent = parse(event, ConsentUpdate).model_dump()

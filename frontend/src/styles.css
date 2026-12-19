@@ -119,3 +119,12 @@ textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-rad
 .funnel { display: grid; gap: 8px; margin: 8px 0 12px; }
 .funnel-step { display: grid; gap: 4px; }
 .funnel-bar { height: 14px; background: var(--accent); border-radius: 6px; opacity: 0.85; }
+
+input.text { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; flex: 1; min-width: 0; }
+button.danger { background: var(--crit); border-color: var(--crit); color: #fff; font-weight: 600; }
+
+button.icon { padding: 8px 10px; line-height: 1; }
+button.icon.small { padding: 2px 6px; font-size: 0.85rem; border: none; background: transparent; }
+button.icon.rec { background: var(--crit-tint); border-color: var(--crit); color: var(--crit); }
+.bubble-tools { display: flex; justify-content: flex-end; margin-top: 2px; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

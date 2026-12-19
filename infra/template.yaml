@@ -20,11 +20,10 @@ Parameters:
     Default: hf
     AllowedValues: [hf, converse, bedrock_openai]
     Description: hf = Hugging Face Inference Providers; converse = Bedrock Converse; bedrock_openai = Bedrock OpenAI-compatible endpoint
-  LlmApiKey:
+  LlmApiKeyParam:
     Type: String
-    NoEcho: true
-    Default: ''
-    Description: Hugging Face token (fine-grained, "Make calls to Inference Providers" only). Never commit it.
+    Default: /augur/hf-token
+    Description: SSM SecureString parameter holding the Hugging Face token (written by deploy.ps1, never printed)
   KnowledgeBaseId:
     Type: String
     Default: ''
@@ -62,7 +61,7 @@ Globals:
         FAST_MODEL_ID: !Ref FastModelId
         REASONING_EFFORT: !Ref ReasoningEffort
         LLM_API: !Ref LlmApi
-        LLM_API_KEY: !Ref LlmApiKey
+        LLM_API_KEY_PARAM: !Ref LlmApiKeyParam
         KB_ID: !Ref KnowledgeBaseId
         GUARDRAIL_ID: !Ref GuardrailId
         GUARDRAIL_VERSION: !Ref GuardrailVersion
@@ -142,10 +141,13 @@ Resources:
   Api:
     Type: AWS::Serverless::HttpApi
     Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50     # per-account protection against floods and runaway clients
+        ThrottlingRateLimit: 20
       CorsConfiguration:
         AllowOrigins: ['*']
         AllowHeaders: [Authorization, Content-Type]
-        AllowMethods: [GET, POST, PUT, OPTIONS]
+        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
       Auth:
         DefaultAuthorizer: Cognito
         Authorizers:
@@ -243,9 +245,13 @@ Resources:
       Handler: student.handler.lambda_handler
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref StudentsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref CheckInsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref MessagesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref FlagsTable }
         - DynamoDBCrudPolicy: { TableName: !Ref AuditTable }
       Events:
         Me: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me, Method: GET } }
+        Erase: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me, Method: DELETE } }
         Consent: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/consent, Method: PUT } }
 
   CheckInFunction:
@@ -268,6 +274,14 @@ Resources:
                 - bedrock:ApplyGuardrail
                 - bedrock:Retrieve
               Resource: '*'
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${LlmApiKeyParam}
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: '*'
+              Condition:
+                StringEquals: { 'kms:ViaService': !Sub 'ssm.${AWS::Region}.amazonaws.com' }
       Events:
         Post: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /checkins, Method: POST } }
         List: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /checkins, Method: GET } }
@@ -288,6 +302,14 @@ Resources:
                 - bedrock:ApplyGuardrail
                 - bedrock:Retrieve
               Resource: '*'
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${LlmApiKeyParam}
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: '*'
+              Condition:
+                StringEquals: { 'kms:ViaService': !Sub 'ssm.${AWS::Region}.amazonaws.com' }
 
   ChatFunction:
     Type: AWS::Serverless::Function
@@ -315,6 +337,14 @@ Resources:
                 - bedrock:ApplyGuardrail
                 - bedrock:Retrieve
               Resource: '*'
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${LlmApiKeyParam}
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: '*'
+              Condition:
+                StringEquals: { 'kms:ViaService': !Sub 'ssm.${AWS::Region}.amazonaws.com' }
       Events:
         Post: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /chat, Method: POST } }
         History: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /chat/history, Method: GET } }
@@ -339,6 +369,14 @@ Resources:
                 - bedrock:ApplyGuardrail
                 - bedrock:Retrieve
               Resource: '*'
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${LlmApiKeyParam}
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: '*'
+              Condition:
+                StringEquals: { 'kms:ViaService': !Sub 'ssm.${AWS::Region}.amazonaws.com' }
       Events:
         Nightly:
           Type: Schedule
@@ -346,6 +384,19 @@ Resources:
             Schedule: cron(30 20 * * ? *)   # 02:00 IST
             Input: '{"source": "schedule"}'
         RunNow: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /admin/run-insights, Method: POST } }
+
+  VoiceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: voice.handler.lambda_handler
+      Timeout: 15
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: '*'
+      Events:
+        Speak: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /speak, Method: POST } }
 
   RepageFunction:
     Type: AWS::Serverless::Function

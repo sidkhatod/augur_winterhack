@@ -64,3 +64,25 @@ def test_repage_only_open_unacknowledged_alerts(tables):
     assert repage.run(now=now + timedelta(minutes=16)) == 2   # a again, and b is now 16 min old too
     f = [x for x in db.list_flags("demo-campus") if x["student_id"] == "a"][0]
     assert f["repage_count"] == 2
+
+
+def test_model_key_comes_from_ssm_when_not_in_env(monkeypatch):
+    import boto3
+
+    from shared import llm
+
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.setenv("LLM_API_KEY_PARAM", "/augur/hf-token")
+    monkeypatch.setattr(llm, "_cached_key", None)
+    asked = []
+
+    class FakeSSM:
+        def get_parameter(self, Name, WithDecryption):
+            asked.append((Name, WithDecryption))
+            return {"Parameter": {"Value": "hf_from_ssm"}}
+
+    monkeypatch.setattr(boto3, "client", lambda *a, **k: FakeSSM())
+    assert llm._api_key() == "hf_from_ssm"
+    assert llm._api_key() == "hf_from_ssm"  # cached
+    assert asked == [("/augur/hf-token", True)]

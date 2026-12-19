@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, post, type ChatReply, type Message } from "../api";
 import CrisisCard from "../components/CrisisCard";
+import { MicButton, SpeakButton } from "../components/voice";
 
 export default function Chat({ name }: { name: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -41,7 +42,10 @@ export default function Chat({ name }: { name: string }) {
         )}
         {messages.map((m, i) => (
           <div key={i}>
-            <div className={`bubble ${m.role}`}>{m.text}</div>
+            <div className={`bubble ${m.role}`}>
+              {m.text}
+              {m.role === "assistant" && <div className="bubble-tools"><SpeakButton text={m.text} /></div>}
+            </div>
             {m.crisis && <CrisisCard resources={m.resources} />}
           </div>
         ))}
@@ -53,6 +57,7 @@ export default function Chat({ name }: { name: string }) {
         <textarea rows={1} value={text} maxLength={2000} placeholder="Type a message…"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+        <MicButton onText={(t) => setText((prev) => (prev ? prev + " " : "") + t)} />
         <button className="primary" disabled={busy || !text.trim()}>Send</button>
       </form>
     </section>
