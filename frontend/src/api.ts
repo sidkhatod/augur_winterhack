@@ -44,7 +44,8 @@ export type Consent = {
 export type SessionStatus = { status: "waiting" | "seen" | "scheduled"; requested_at?: string; next_session?: string | null };
 export type Me = { student_id: string; name: string; institution_id: string; consent: Consent | null; roles: string[]; session?: SessionStatus | null;
   reminder?: { enabled: boolean; time: string } | null; email?: string;
-  invite?: { status: string; ts: string; slots: string[]; message: string } | null; plan?: PlanItem[] | null };
+  invite?: { status: string; ts: string; slots: string[]; message: string } | null; plan?: PlanItem[] | null;
+  winter?: { staying_back: boolean } | null };
 export type Resource = { name: string; phone: string; alt?: string };
 export type ChatReply = { reply: string; crisis: boolean; risk_level: number; crisis_resources: Resource[] };
 export type Message = { role: "user" | "assistant"; text: string; ts?: string; crisis?: boolean; resources?: Resource[] };

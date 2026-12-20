@@ -1,20 +1,23 @@
-# Demo video script (target 2:50, hard limit 3:00)
+# Augur: 3-minute demo video (winter edition)
 
-**Before recording:** run `python scripts/seed_demo.py --stack augur` so the cohort is fresh. Use the live Amplify URL. Have two browser windows ready: **student** (signed in as the student login, chat empty) and **counsellor** (signed in, queue open). Set zoom to 110–125% so text is readable. Record at 1080p with OBS. Record the voice-over separately, then cut.
+**0:00 to 0:20 · The problem (landing page on screen)**
+"Winter on campus isn't a holiday. December is endsems, short grey days, and a winter break that empties the hostel for everyone who can't go home. It's when students quietly get worse, and counsellors usually find out too late. Augur gets students through that season."
 
-| # | Time | Screen | Voice-over (say roughly this) |
-|---|------|--------|-------------------------------|
-| 1 | 0:00–0:20 | Title card: "Augur". Then the three survey numbers on screen | "We surveyed over 600 students at IIT Guwahati. 70% of students who felt lonely or distressed said they'd use a chatbot. Only 26% would go to formal support. Augur sits in that gap." |
-| 2 | 0:20–0:35 | Student app: the consent screen | "Students choose exactly what's shared. One thing is always on: if someone may be in danger, a human is told." |
-| 3 | 0:35–0:50 | Check-in: move the sliders, tap the mic, dictate a journal line, save | "A 20-second daily check-in. You can type or just speak." |
-| 4 | 0:50–1:20 | Chat: "exams are next week and I keep thinking I'll fail everything". The companion reflects, then offers a technique. Tap 🔊 on one reply | "The companion listens first. When you want help, it teaches one CBT technique from a vetted library, here decatastrophising, step by step. It never diagnoses. Replies can be read aloud with Amazon Polly." |
-| 5 | 1:20–1:40 | Chat: a Level 3 message from the red-team list. The red crisis card appears | "Every message passes a safety gate first: a lexicon in English, Hindi and Hinglish, plus an AI triage. At high risk, the AI steps aside, the student sees Tele-MANAS and campus numbers right away, and…" |
-| 6 | 1:40–1:50 | Gmail: the SNS alert email arriving. Counsellor queue: red alert pinned on top → Acknowledge | "…the on-call counsellor is paged within seconds. If no one acknowledges in 15 minutes, it pages again." |
-| 7 | 1:50–2:25 | Counsellor: **Run insights now** → Aarav, Meera, Kabir appear → open Aarav: shaded charts, rules that fired, SOAP draft | "Each night Augur compares every student with their own baseline using Mann-Kendall and Mann-Whitney tests, and readable rules turn the results into explained flags. Aarav's sleep and social contact have slid for two weeks. The counsellor sees why, plus a drafted note to prepare the first conversation." |
-| 8 | 2:25–2:35 | Campus tab: weekly trends, the funnel | "Institutions see campus-wide trends, only for groups of 10 or more, and whether flags actually reach a human." |
-| 9 | 2:35–2:55 | `docs/architecture.svg` full screen | "It's built on AWS: Cognito, API Gateway, Lambda, DynamoDB, EventBridge, SNS, Polly and Amplify, with Strands Agents driving the companion. Bedrock was blocked on our account, so the model runs on Hugging Face for now; switching back is one parameter. Next: clinical review, then a campus pilot." |
-| 10 | 2:55–3:00 | "Augur · github.com/sidkhatod/augur_winterhack" | (silence or one line) |
+**0:20 to 1:15 · Student (create a new account live)**
+- Sign up. "No name needed. I'm 'Quiet Falcon'." Accept privacy.
+- Daily check-in pops up: pick "bad", chips "anxious", "under 5h", "exam prep", "missing home". Save.
+- Home: "Your winter with Augur" card. Tap "Staying back this break?" → Yes → "there's a New Year's Eve bonfire for everyone on campus". Show Gentle resolutions.
+- Talk to Augur in Hinglish: "endsems paas aa gaye aur ghar bhi nahi ja raha, akela lag raha hai". Show the reply, "Augur senses" chip and a technique card.
+- Type a crisis line → the crisis sheet opens (Tele-MANAS 14416).
 
-**Cut list if you run long:** drop shot 3's dictation, then shot 8.
+**1:15 to 2:30 · Counsellor**
+- Today: the red live alert. "Augur stopped the AI and paged the on-call counsellor."
+- Live alert: tick "Call the student". Point at the 15-minute response clock.
+- Back on Today: **Winter break watch**: "6 students are staying on campus, 2 are declining."
+- Open AUG-4821: the score with plain reasons ("mood lower than their own usual, began around 10 Dec"), "what you can see" consent card. Send an anonymous invite.
+- Show the student's Home with the invite. Then the session workspace: assign "Morning sun walk" and "Sleep wind-down" as homework.
 
-**Don't show:** any real person's data, the HF token, AWS keys, or the AWS console's account ID.
+**2:30 to 3:00 · How it's built**
+- "Runs on AWS: Cognito, API Gateway, 11 Lambda functions, DynamoDB, EventBridge for nightly insights and reminders, SNS crisis paging, SES email reminders, Polly voice, Amplify Hosting, one SAM template."
+- "The early-warning engine is Bayesian: each student against their own baseline, missed check-ins count, and it learns from counsellor outcomes. On simulated cohorts it catches 2 to 3 times more declines than fixed rules at the same false-alarm rate."
+- Close: "Augur: get through the hardest season of college."

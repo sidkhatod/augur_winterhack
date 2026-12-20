@@ -224,6 +224,17 @@ def lambda_handler(event, context):
         flags.sort(key=_queue_rank)  # ...within: open alerts, then by tier (stable sort)
         return respond(200, {"flags": [_summary(f) for f in flags]})
 
+    if route == "GET /winter":
+        # Winter break watch: students staying on campus over the break, and who among them is struggling.
+        staying = [st for st in db.students_in_institution(inst) if (st.get("winter") or {}).get("staying_back")]
+        watch = []
+        for st in staying:
+            hist = st.get("score_history") or []
+            score = hist[-1]["score"] if hist else None
+            if score is not None and score >= 53:
+                watch.append({"student_id": st["student_id"], "aug_id": aug_id(st["student_id"]), "score": score})
+        return respond(200, {"staying_back": len(staying), "watch": sorted(watch, key=lambda w: -w["score"])})
+
     if route == "GET /pipeline":
         return respond(200, {"students": pipeline(inst)})
 

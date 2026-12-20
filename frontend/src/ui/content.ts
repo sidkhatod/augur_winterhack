@@ -37,8 +37,8 @@ export const SESSIONS: Session[] = [
       "Your chest and belly rise and fall on their own.", "Down through your legs to your feet. You're here."],
   },
   {
-    id: "homesick", title: "When home feels far", kind: "meditation", minutes: 4, tint: "rose",
-    blurb: "For hostel nights when you miss home.", pattern: [4, 0, 6, 0],
+    id: "homesick", title: "Staying back over the break", kind: "meditation", minutes: 4, tint: "rose",
+    blurb: "For quiet hostel nights when everyone else has gone home.", pattern: [4, 0, 6, 0],
     cues: ["Missing home means you have people worth missing.", "Picture a small, ordinary moment from home.",
       "Notice what you feel, without pushing it away.", "Think of one person here you could message tonight."],
   },
@@ -61,12 +61,12 @@ export const SOUNDS: Sound[] = [
 export type CampusEvent = { title: string; when: string; where: string; tag: string; blurb: string };
 // Sample feed. In production this comes from the campus calendar and club pages.
 export const EVENTS: CampusEvent[] = [
-  { title: "Sunrise yoga by the lake", when: "Tomorrow · 6:30 AM", where: "Lakeside lawn", tag: "Wellness", blurb: "Beginner-friendly, mats provided." },
-  { title: "Open mic night", when: "Fri · 8:00 PM", where: "Student Activity Centre", tag: "Social", blurb: "Sing, read, or just listen." },
-  { title: "Board games and chai", when: "Sat · 5:00 PM", where: "Hostel common room", tag: "Social", blurb: "Low-key, come alone, leave with friends." },
-  { title: "Photography walk", when: "Sun · 7:00 AM", where: "Main gate", tag: "Clubs", blurb: "Phones welcome. Coffee after." },
+  { title: "New Year's Eve bonfire for everyone staying back", when: "Thu 31 Dec · 9:00 PM", where: "Hostel C lawn", tag: "Winter break", blurb: "Hot chai, music, and a countdown with whoever's on campus. Come alone; you won't be." },
+  { title: "Christmas carol night and potluck", when: "Fri 25 Dec · 7:00 PM", where: "Student Activity Centre", tag: "Festive", blurb: "Bring a dish from home, or just bring yourself." },
+  { title: "Morning sun walk", when: "Daily · 7:30 AM", where: "Main gate", tag: "Wellness", blurb: "20 minutes of winter sunlight before the fog sets in. Good for sleep and mood." },
+  { title: "Endsem study-together sessions", when: "Mon to Fri · 4:00 PM", where: "Library, ground floor", tag: "Exams", blurb: "Quiet company while you revise. Snacks at the break." },
+  { title: "Secret Santa in the hostel", when: "Sign up by Tue 22 Dec", where: "Hostel common rooms", tag: "Festive", blurb: "₹200 limit. The best part is the guessing." },
   { title: "Exam stress drop-in", when: "Wed · 4:00 PM", where: "Counselling Centre", tag: "Wellness", blurb: "No appointment needed. Free." },
-  { title: "Inter-hostel football", when: "Thu · 5:30 PM", where: "Sports complex", tag: "Sports", blurb: "Cheer or play. Teams still taking players." },
 ];
 
 export const JOURNAL_PROMPTS = [
@@ -75,4 +75,13 @@ export const JOURNAL_PROMPTS = [
   "What would you tell a friend who felt the way you do?",
   "What's one thing you're avoiding, and what's the smallest first step?",
   "Who made today a little easier?",
+];
+
+export const RESOLUTIONS = [
+  { id: "sun", title: "Get some morning sun", chip: "got morning sun" },
+  { id: "sleep", title: "Sleep before 1 AM", chip: "slept early" },
+  { id: "home", title: "Call home twice a week", chip: "family call" },
+  { id: "move", title: "Move my body", chip: "exercise" },
+  { id: "people", title: "One plan with people a week", chip: "friends" },
+  { id: "calm", title: "Two minutes of calm a day", chip: "meditation" },
 ];

@@ -1,5 +1,8 @@
 # Augur
 
+**Get through the hardest season of college.** Winter on campus means endsems, short grey days and a hostel that empties out over the break. Augur is a companion that helps students through it, and an early-warning system that gets the ones who are quietly struggling to a counsellor before New Year's Eve, not after.
+
+
 **An AI wellbeing companion for college students, and an early-warning system that gets struggling students to a human counsellor sooner.** Built on AWS for Winter Hacks (WeMakeDevs x AWS Builder Center, Bharat Builds Tour), 17–20 December 2026.
 
 In our survey of 600+ students at IIT Guwahati, 70.3% of students who felt lonely or distressed said they would use a chatbot, but only 26% said they would take up formal support. Augur sits in that gap: it helps students day to day, notices when things are getting worse, and hands the counsellor a ranked, explained list of who needs a check-in.

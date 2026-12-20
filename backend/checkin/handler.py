@@ -15,10 +15,11 @@ TAG_EMOTION = {
     "happy": "joy", "excited": "joy", "grateful": "gratitude", "relaxed": "calm", "content": "calm",
     "anxious": "anxiety", "stressed": "overwhelm", "sad": "sadness", "lonely": "loneliness", "angry": "anger",
     "desperate": "hopelessness", "hopeless": "hopelessness", "bored": "numbness", "unsure": "anxiety",
-    "alone all day": "loneliness", "guilty": "guilt",
+    "alone all day": "loneliness", "guilty": "guilt", "missing home": "loneliness", "stayed in all day": "numbness",
 }
 TAG_TOPIC = {"exam prep": "exams", "deadline": "academics", "skipped classes": "academics", "attended classes": "academics",
-             "family call": "family", "friends": "friends", "party": "friends", "club activity": "friends"}
+             "family call": "family", "friends": "friends", "party": "friends", "club activity": "friends",
+             "missing home": "family", "festive plans": "friends"}
 
 
 def tag_features(tags: list[str], mood: int) -> dict | None:

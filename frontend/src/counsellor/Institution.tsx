@@ -69,14 +69,14 @@ export function Interventions() {
     <div className="cw-page">
       <div className="cw-top"><div><div className="muted small">Turn a cohort signal into action, then measure it</div><h1>Interventions</h1></div><Sample /></div>
       <div className="sch-grid">
-        <section className="cw-card"><h3>Plan an intervention</h3><div className="muted small">For the cohort alert: Hostel C · B.Tech Year 1 · 214 students</div>
+        <section className="cw-card"><h3>Plan an intervention</h3><div className="muted small">For the winter break watch: students staying on campus · plus the Hostel C cohort alert</div>
           <div className="opts4">{["Workshop", "Nudge series", "Hostel drop-in", "Peer circle"].map((k) => <button key={k} className={`opt ${kind === k ? "sel" : ""}`} onClick={() => setKind(k)}><b>{k}</b></button>)}</div>
-          <div className="row wrap"><label className="small grow">Title <input defaultValue="Beating exam stress" /></label><label className="small">When <input defaultValue="Tue 22 Dec, 4:00 to 5:30 PM" /></label><label className="small">Where <input defaultValue="Hostel C common room" /></label></div>
+          <div className="row wrap"><label className="small grow">Title <input defaultValue="New Year's Eve bonfire for everyone staying back" /></label><label className="small">When <input defaultValue="Thu 31 Dec, 9:00 PM" /></label><label className="small">Where <input defaultValue="Hostel C lawn" /></label></div>
           <p className="small muted">How we will know it worked: Augur compares average mood and sleep for these students in the 14 days before and after, against Hostel A Year 1 as a comparison group.</p>
           <div className="row"><button className="primary small" onClick={() => setSent(true)} disabled={sent}>{sent ? "Invite sent in Augur" : "Send invite in Augur"}</button><button className="ghost small">Save draft</button></div></section>
         <div>
           <section className="cw-card center"><h3>Expected reach</h3><div className="big">28%</div><div className="muted small">About 60 of 214 expected to attend. Everyone gets the in-app tips either way.</div></section>
-          <section className="sees"><div className="eyebrow light">What students see in Augur</div><b>Beating exam stress</b><p className="small">A relaxed 90 minutes in your common room. Snacks, sleep tips and a plan for endsems. Tue, 4 PM.</p><span className="button white small">I'll be there</span></section>
+          <section className="sees"><div className="eyebrow light">What students see in Augur</div><b>New Year's Eve on campus</b><p className="small">Hot chai, music and a countdown with whoever's staying back. Come alone; you won't be. Thu, 9 PM.</p><span className="button white small">I'll be there</span></section>
         </div>
       </div>
       <section className="cw-card"><h3>Average mood before and after</h3><div className="muted small">Groups that got the intervention, 14 days on either side</div>

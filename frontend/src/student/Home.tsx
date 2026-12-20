@@ -1,7 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
-import { api, post, type CheckInRow, type Me } from "../api";
-import { EVENTS } from "../ui/content";
-import { Icon, NightWindow, greeting, todayKey } from "../ui/kit";
+import { useState } from "react";
+import { api, post, put, type CheckInRow, type Me } from "../api";
+import { notes } from "./CheckinSheet";
+import { EVENTS, RESOLUTIONS } from "../ui/content";
+import { Icon, NightWindow, greeting, save, store, todayKey } from "../ui/kit";
 import { MoodPicker } from "../ui/moods";
 import { useStudent } from "./StudentApp";
 
@@ -30,6 +32,59 @@ function weekNote(rows: CheckInRow[]) {
   return `You checked in ${wk.length} day${wk.length > 1 ? "s" : ""} out of 7, and ${day} was your brightest day this week. Be gentle with yourself. You are doing better than you think.`;
 }
 
+
+function WinterCard() {
+  const { me, setMe } = useStudent();
+  const nav = useNavigate();
+  const staying = me.winter?.staying_back;
+  const set = async (v: boolean) => { await put("/me/winter", { staying_back: v }); setMe(await api<Me>("/me")); };
+  return (
+    <section className="winter">
+      <span className="snow" aria-hidden>❄ ❄</span>
+      <div className="eyebrow">Your winter with Augur</div>
+      <h3>December is the hardest month on campus: endsems, short days, and an emptier hostel over the break.</h3>
+      <div className="wrow">
+        <div className="wbox">
+          <b className="small">Staying back this break?</b>
+          {staying == null ? <div className="row"><button className="primary small" onClick={() => set(true)}>Yes</button><button className="ghost small" onClick={() => set(false)}>Going home</button></div> :
+            staying ? <><span className="small">You won't be the only one. There's a New Year's Eve bonfire for everyone on campus.</span><button className="ghost small" onClick={() => nav("/campus")}>See winter plans</button></> :
+              <><span className="small">Safe travels. Augur is here over the break too.</span><button className="linkish small" onClick={() => set(true)}>Actually, I'm staying</button></>}
+        </div>
+        <div className="wbox">
+          <b className="small">Short days, low light</b>
+          <span className="small">Fifteen minutes of morning sun helps you sleep and lifts your mood. Try it before the fog sets in.</span>
+          <button className="ghost small" onClick={() => nav("/campus")}>Morning sun walk, 7:30 AM</button>
+        </div>
+        <div className="wbox">
+          <b className="small">Endsem season</b>
+          <span className="small">Five minutes before a paper can step you out of the panic loop.</span>
+          <button className="ghost small" onClick={() => nav("/explore/exam-reset")}>Pre-exam reset</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Resolutions() {
+  const [chosen, setChosen] = useState<string[]>(() => store("augur.resolutions", []));
+  const [editing, setEditing] = useState(chosen.length === 0);
+  const local = notes();
+  const last7 = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d.toLocaleDateString("en-CA"); });
+  const toggle = (id: string) => { const next = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id].slice(-2); setChosen(next); save("augur.resolutions", next); };
+  return (
+    <section className="card resol">
+      <div className="sec-head" style={{ margin: 0 }}><h2>Gentle resolutions for {new Date().getMonth() === 11 ? new Date().getFullYear() + 1 : new Date().getFullYear()}</h2>
+        <button className="linkish small" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Change"}</button></div>
+      <div className="muted small">Pick one or two small things. No streaks to break; missed days just don't count.</div>
+      {editing ? <div className="chips">{RESOLUTIONS.map((r) => <button key={r.id} className={`chip ${chosen.includes(r.id) ? "sel" : ""}`} onClick={() => toggle(r.id)}>{r.title}</button>)}</div> :
+        RESOLUTIONS.filter((r) => chosen.includes(r.id)).map((r) => {
+          const days = last7.map((d) => !!local[d]?.tags?.includes(r.chip));
+          return <div key={r.id} className="res-row"><span className="grow">{r.title}</span><span className="res-dots">{days.map((on, i) => <i key={i} className={on ? "on" : ""} />)}</span><span className="small muted">{days.filter(Boolean).length}/7</span></div>;
+        })}
+      {!editing && <div className="muted small">Tracked from your check-in chips, on this device.</div>}
+    </section>
+  );
+}
 
 function InviteCard() {
   const { me, setMe } = useStudent();
@@ -68,6 +123,7 @@ export default function Home() {
           </section>
 
           {me.invite && <InviteCard />}
+          <WinterCard />
           {me.plan && me.plan.length > 0 && (
             <section className="plan-card">
               <div className="eyebrow light">Your plan from your counsellor</div>
@@ -84,6 +140,7 @@ export default function Home() {
             <NightWindow size={92} />
           </section>
 
+          <Resolutions />
           <section className="card weeknote">
             <div className="eyebrow muted">Your week, in a few words</div>
             <p className="serif-note">{weekNote(rows)}</p>

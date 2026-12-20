@@ -135,4 +135,12 @@ def generate(today: date, seed: int = 7) -> dict:
             s["exercise_log"] = [{"technique": ("Slow breathing" if s["name"] == "Ishita" else "Sleep wind-down"),
                                   "date": (today - timedelta(days=d)).isoformat()} for d in range(6)]
 
+    # Winter break: some students are staying on campus instead of going home.
+    for s in students:
+        if s["name"] in ("Aarav", "Kabir", "Vikram", "Sneha", "Diya", "Rohan"):
+            s["winter"] = {"staying_back": True, "updated": today.isoformat()}
+        hist = s.get("score_history")
+        if not hist and s["name"] in ("Aarav", "Kabir"):
+            s["score_history"] = history(45, 88 if s["name"] == "Aarav" else 70)
+
     return {"institution_id": INSTITUTION, "students": students, "checkins": rows, "flags": flags}

@@ -28,15 +28,15 @@ function Landing({ children, onStart }: { children: React.ReactNode; onStart?: (
         <Logo />
         <div className="eyebrow">Predict · Prevent · Prosper</div>
         <h1 className="welcome-h">Augur</h1>
-        <p className="welcome-sub">A calmer corner of college life</p>
+        <p className="welcome-sub">Get through the hardest season of college</p>
         <TwoPeople width={200} />
         <div className="landing-points"><span>Anonymous</span><span>Free</span><span>Secure</span><span>24/7</span></div>
         <div className="welcome-card">
           <b>How are you today?</b>
           <MoodPicker onPick={() => onStart?.()} size={44} />
         </div>
-        <p className="welcome-quote">Mental pain is less dramatic than physical pain, but it is more common and also much harder to bear.
-          Mental health is the foundation for thinking, learning, resilience, hope and self-esteem.</p>
+        <p className="welcome-quote">Endsems, short grey days, and a hostel that empties out over the winter break. December is when students
+          quietly struggle most. Augur checks in, talks it through, and gets you to a real counsellor early.</p>
         <div className="row wrap">
           <button className="primary big" onClick={onStart}><Icon name="chat" size={18} /> Talk to Augur</button>
           <button className="ghost big" onClick={onStart}><Icon name="users" size={18} /> Join Community <span className="muted small">(anonymous)</span></button>

@@ -209,10 +209,26 @@ function Today() {
             <span className={(r.trend ?? 0) <= 0 ? "good small" : "bad small"}>{r.trend == null ? "" : `${r.trend <= 0 ? "▼" : "▲"}${Math.abs(r.trend)}`}</span></Link>)}
           {inCare.length === 0 && <p className="muted small">No one in your care yet.</p>}</section>
       </div>
+      <WinterWatch />
       <section className="cw-card"><h3>Your caseload</h3><div className="muted small">Each square is one student</div>
         <div className="squares">{rows.filter((r) => r.stage !== "Closed").map((r) => <span key={r.student_id} className={`sq s-${r.tier}`} title={`${r.aug_id} · ${TIER_LABEL[r.tier]}`} />)}</div>
         <div className="legend">{Object.entries(TIER_LABEL).map(([k, v]) => <span key={k}><i className={`sq s-${k}`} /> {v} {rows.filter((r) => r.tier === k && r.stage !== "Closed").length}</span>)}</div></section>
     </div>
+  );
+}
+
+function WinterWatch() {
+  const [w, setW] = useState<{ staying_back: number; watch: { student_id: string; aug_id: string; score: number }[] } | null>(null);
+  useEffect(() => { api<typeof w>("/winter").then(setW).catch(() => {}); }, []);
+  if (!w) return null;
+  return (
+    <section className="cw-card winter-c">
+      <div className="sec-head"><div><h2 className="serif">Winter break watch</h2><div className="muted small">Students staying on campus over the break. Loneliness peaks when the hostel empties out.</div></div><span className="big">{w.staying_back}</span></div>
+      {w.watch.length ? <><div className="small"><b>{w.watch.length}</b> of them are showing a decline. Reach out before New Year's Eve.</div>
+        <div className="row wrap">{w.watch.map((x) => <Link key={x.student_id} to={`/students/${x.student_id}`} className="chip">{x.aug_id} · {Math.round(x.score)}</Link>)}</div></> :
+        <div className="small good">Nobody staying back is showing a decline right now.</div>}
+      <div className="row"><Link className="button ghost small" to="/interventions">Invite them all to the New Year's Eve bonfire</Link></div>
+    </section>
   );
 }
 

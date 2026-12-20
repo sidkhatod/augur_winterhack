@@ -18,7 +18,7 @@ export function Campus() {
   return (
     <div className="page">
       <h1>Around campus</h1>
-      <p className="muted">Small plans with other people are one of the best things for a low week. Here's what's on.</p>
+      <p className="muted">Small plans with other people help most in a low week, especially over the winter break when the hostel empties out. Here's what's on.</p>
       <div className="chips">{tags.map((t) => <button key={t} className={`chip ${tag === t ? "sel" : ""}`} onClick={() => setTag(t)}>{t}</button>)}</div>
       <div className="cards events">
         {EVENTS.filter((e) => tag === "All" || e.tag === tag).map((e) => (

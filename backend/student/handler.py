@@ -34,6 +34,10 @@ class ShareRequest(BaseModel):
     alias_only: bool = True
 
 
+class WinterUpdate(BaseModel):
+    staying_back: bool
+
+
 class InviteReply(BaseModel):
     action: str = Field(pattern=r"^(share|not_now)$")
 
@@ -157,6 +161,12 @@ def lambda_handler(event, context):
         db.update_student(sid, last_exercise={**detail, "date": db.today_ist()}, exercise_log=log)
         return respond(200, {"ok": True})
 
+    if route == "PUT /me/winter":
+        body = parse(event, WinterUpdate)
+        db.update_student(sid, winter={"staying_back": body.staying_back, "updated": db.today_ist()})
+        db.audit("winter_update", sid, sid, {"staying_back": body.staying_back})
+        return respond(200, {"ok": True})
+
     if route == "POST /me/invite":
         body = parse(event, InviteReply)
         inv = student.get("invite") or {}
@@ -183,5 +193,6 @@ def lambda_handler(event, context):
         "reminder": student.get("reminder"),
         "invite": student.get("invite") if (student.get("invite") or {}).get("status") == "sent" else None,
         "plan": _my_plan(student),
+        "winter": student.get("winter"),
         "email": student.get("reminder_email") or claims(event).get("email") or student.get("email", ""),
     })

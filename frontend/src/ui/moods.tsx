@@ -41,6 +41,7 @@ export const CHIP_GROUPS: { title: string; chips: string[] }[] = [
   { title: "Sleep", chips: ["under 5h", "5 to 7h", "7h+", "slept early", "woke up a lot"] },
   { title: "Study and work", chips: ["productive", "attended classes", "skipped classes", "deadline", "exam prep"] },
   { title: "Social", chips: ["family call", "friends", "party", "club activity", "alone all day"] },
+  { title: "Winter", chips: ["got morning sun", "cold/foggy day", "stayed in all day", "missing home", "festive plans"] },
   { title: "Health and food", chips: ["ate well", "skipped meals", "junk food", "exercise", "hydrated", "meditation"] },
 ];
 

@@ -3,7 +3,17 @@
 **Live demo:** https://main.dfe2mdwz640h5.amplifyapp.com · Student login `student@gmail.com` / `demo1234pass` · Counsellor login `counsellor@gmail.com` / `demo1234pass` (synthetic demo data only)
 
 ## What it is and who it's for
-Augur helps college students in India cope day to day and makes sure the ones who are quietly getting worse reach a human counsellor sooner. In our survey of 600+ IIT Guwahati students, 70.3% of those feeling lonely or distressed said they would use a chatbot; only 26% said they would take up formal support. Augur turns that willingness into early, consented, human follow-up.
+**Augur gets college students through their hardest season.** For students in India, winter isn't a holiday: December brings end-semester exams, short grey days that wreck sleep, and a winter break that empties the hostel for everyone who can't go home. That's when students quietly get worse and nobody notices until it's a crisis.
+
+Augur is a companion for that season, and an early-warning system for the campus counselling team. Students check in in 20 seconds, talk things through with a CBT-based companion in English, Hindi or Hinglish, and get winter-specific help:
+- a **"staying back this break?"** flow, with campus Christmas and New Year's Eve plans for whoever's on campus;
+- **short-days nudges**: morning sunlight walks and sleep wind-downs;
+- **endsem resets** before papers;
+- **gentle New Year resolutions**, tracked from check-ins with no streak-shaming.
+
+Counsellors get a **winter-break watch**: who is staying on campus over the break and which of them are declining, so someone reaches out before New Year's Eve instead of after it.
+
+In our survey of 600+ IIT Guwahati students, 70.3% of those feeling lonely or distressed said they would use a chatbot; only 26% said they would take up formal support. Augur turns that willingness into early, consented, human follow-up.
 
 ## How it works
 1. **Check-in and sensing:** a 30-second daily check-in (typed or dictated); journal and chat text are labelled for emotions, CBT thinking patterns and topics by the language model with schema-forced output, stored as one feature row per day in DynamoDB.
@@ -13,7 +23,7 @@ Augur helps college students in India cope day to day and makes sure the ones wh
 5. **Campus view and privacy:** weekly campus trends shown only for groups of 10 or more students, a flag-to-follow-up funnel, granular consent, and one-click deletion of all of a student's data.
 
 ## Where AWS fits
-Cognito, API Gateway (HTTP API, JWT authorizer, throttling), Lambda (10 functions plus a dependency layer), SSM Parameter Store, DynamoDB (encrypted, PITR, TTL), Strands Agents (AWS open source), EventBridge, SNS, Amazon Polly and Amplify Hosting, all defined in one SAM template, deployed with one script.
+Cognito, API Gateway (HTTP API, JWT authorizer, throttling), Lambda (11 functions plus a dependency layer), SES email reminders, SSM Parameter Store, DynamoDB (encrypted, PITR, TTL), Strands Agents (AWS open source), EventBridge, SNS, Amazon Polly and Amplify Hosting, all defined in one SAM template, deployed with one script.
 
 **About the model:** our AWS account was blocked from Amazon Bedrock model invocation during the event (every model returned "Operation not allowed"; AWS Support case 179758686700248 is open). To keep building, the language model (`openai/gpt-oss-120b`, an open-weight model) runs through an OpenAI-compatible API: Groq in the live deployment, with Hugging Face Inference Providers also supported. The key sits in SSM Parameter Store as a SecureString. The code supports Bedrock Converse, Guardrails and Knowledge Bases, and switches back with one deployment parameter once access is restored.
 

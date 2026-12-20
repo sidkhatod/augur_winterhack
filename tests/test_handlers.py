@@ -275,3 +275,15 @@ def test_counsellor_workspace_pipeline_invite_plan_and_protocol(tables):
     assert next(r for r in c("GET /pipeline")["students"] if r["student_id"] == "stu-w")["consent"] == "Emergency"
     c("POST /flags/outcome", {"flag_id": alert["flag_id"], "outcome": "safe_plan"})
     assert flag["flag_id"]
+
+
+def test_winter_break_watch(tables):
+    from counsellor import handler as counsellor
+    from shared import db
+    from student import handler as student
+
+    student.lambda_handler(api_event("GET /me", sub="stu-wb"), None)
+    student.lambda_handler(api_event("PUT /me/winter", sub="stu-wb", body={"staying_back": True}), None)
+    db.update_student("stu-wb", score_history=[{"date": "2026-12-20", "score": 80.0, "tier": "elevated"}])
+    r = json.loads(counsellor.lambda_handler(api_event("GET /winter", sub="c-1", groups="counsellors"), None)["body"])
+    assert r["staying_back"] == 1 and r["watch"][0]["aug_id"].startswith("AUG-")

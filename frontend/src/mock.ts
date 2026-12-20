@@ -96,6 +96,8 @@ export async function mockApi(path: string, init: RequestInit = {}): Promise<unk
   if (path === "/journal") return { saved: true, crisis: false, risk_level: 0 };
   if (path === "/clients") return { clients, followups_due: 1 };
   if (path === "/pipeline") return { students: pipelineRows };
+  if (path === "/winter") return { staying_back: 6, watch: [{ student_id: "demo-aarav", aug_id: "AUG-4821", score: 89 }, { student_id: "demo-kabir", aug_id: "AUG-5190", score: 70 }] };
+  if (path === "/me/winter") { (me as Me).winter = { staying_back: body.staying_back }; return { ok: true }; }
   if (path === "/invite" || path === "/clients/plan" || path === "/alerts/step" || path === "/me/invite") return { ok: true, protocol: {} };
   if (path === "/clients/note" || path === "/clients/status") return { ok: true };
   if (path === "/me/consent") return { ...me, consent: { ...me.consent, ...body } };
