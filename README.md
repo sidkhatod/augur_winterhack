@@ -4,7 +4,7 @@
 
 In our survey of 600+ students at IIT Guwahati, 70.3% of students who felt lonely or distressed said they would use a chatbot, but only 26% said they would take up formal support. Augur sits in that gap: it helps students day to day, notices when things are getting worse, and hands the counsellor a ranked, explained list of who needs a check-in.
 
-> Live demo: `<Amplify URL>` · Demo logins in the submission writeup · Video: `<YouTube link>`
+> Live demo: https://main.dfe2mdwz640h5.amplifyapp.com · Demo logins in the submission writeup · Video: `<YouTube link>`
 
 ## What it does
 
