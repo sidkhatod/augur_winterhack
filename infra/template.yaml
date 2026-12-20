@@ -24,6 +24,14 @@ Parameters:
     Type: String
     Default: https://router.huggingface.co/v1
     Description: OpenAI-compatible endpoint (Hugging Face router, or https://api.groq.com/openai/v1)
+  SenderEmail:
+    Type: String
+    Default: ''
+    Description: SES-verified sender address for daily check-in reminder emails (empty = reminders off)
+  AppUrl:
+    Type: String
+    Default: ''
+    Description: Link to the student app, used in reminder emails
   LlmApiKeyParam:
     Type: String
     Default: /augur/hf-token
@@ -77,6 +85,8 @@ Globals:
         MESSAGES_TABLE: !Ref MessagesTable
         AUDIT_TABLE: !Ref AuditTable
         ALERT_TOPIC_ARN: !Ref AlertTopic
+        SENDER_EMAIL: !Ref SenderEmail
+        APP_URL: !Ref AppUrl
         CAMPUS_EMERGENCY_NUMBER: !Ref CampusEmergencyNumber
         DEFAULT_INSTITUTION: !Ref DefaultInstitution
 
@@ -250,6 +260,7 @@ Resources:
     Properties:
       Handler: student.handler.lambda_handler
       Policies:
+        - Statement: [{ Effect: Allow, Action: ['ses:SendEmail'], Resource: '*' }]
         - DynamoDBCrudPolicy: { TableName: !Ref StudentsTable }
         - DynamoDBCrudPolicy: { TableName: !Ref CheckInsTable }
         - DynamoDBCrudPolicy: { TableName: !Ref MessagesTable }
@@ -261,6 +272,10 @@ Resources:
         Consent: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/consent, Method: PUT } }
         SessionRequest: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/session-request, Method: POST } }
         Exercise: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/exercise, Method: POST } }
+        Summary: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/summary, Method: GET } }
+        Alias: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/alias, Method: PUT } }
+        Reminder: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/reminder, Method: PUT } }
+        ReminderTest: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/reminder/test, Method: POST } }
 
   CheckInFunction:
     Type: AWS::Serverless::Function
@@ -420,6 +435,17 @@ Resources:
           Type: Schedule
           Properties:
             Schedule: rate(5 minutes)
+
+  ReminderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: reminders.handler.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref StudentsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CheckInsTable }
+        - Statement: [{ Effect: Allow, Action: ['ses:SendEmail'], Resource: '*' }]
+      Events:
+        EveryHalfHour: { Type: Schedule, Properties: { Schedule: 'cron(0/30 * * * ? *)' } }
 
   CounsellorFunction:
     Type: AWS::Serverless::Function

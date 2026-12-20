@@ -182,6 +182,11 @@ def lambda_handler(event, context):
             "soap": (latest_trend or {}).get("soap"),
             "score": (latest_trend or {}).get("score"),
             "care": student.get("care"),
+            "shared": next(({"summary": f.get("shared_summary"), "slot": f.get("requested_slot"),
+                             "note": f.get("request_note"), "consent_level": f.get("consent_level")}
+                            for f in flags if f.get("kind") == "request" and f.get("shared_summary") is not None), None),
+            # identity only if the student chose to share it, or during a live crisis alert
+            "contact": student.get("email") if (has_alert or any(f.get("identity_shared") for f in flags)) else None,
             "score_history": (student.get("score_history") or [])[-60:],
         })
 

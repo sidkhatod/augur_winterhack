@@ -115,7 +115,15 @@ if ($apiKey) {
 
 Step "sam deploy (first run takes 3-6 minutes)"
 $effort = $env:REASONING_EFFORT
+# Reminder emails: SES sends from the alert address. New accounts are in the SES sandbox, so AWS emails
+# a one-click verification link to this address (and any recipient must be verified too).
+$ErrorActionPreference = "Continue"
+aws sesv2 create-email-identity --region $Region --email-identity $AlertEmail 2>$null | Out-Null
+$ErrorActionPreference = "Stop"
+$appUrl = if (Test-Path "frontend-url.txt") { (Get-Content "frontend-url.txt" -Raw).Trim() } else { "" }
 $overrides = @("ChatModelId=$ModelId", "FastModelId=$ModelId", "AlertEmail=$AlertEmail", "LlmApi=$api", "LlmBaseUrl=$baseUrl")
+$overrides += "SenderEmail=$AlertEmail"
+if ($appUrl) { $overrides += "AppUrl=$appUrl" }
 if ($effort) { $overrides += "ReasoningEffort=$effort" }   # SAM rejects empty values
 sam deploy --stack-name $Stack --region $Region --resolve-s3 --capabilities CAPABILITY_IAM `
   --no-confirm-changeset --no-fail-on-empty-changeset `

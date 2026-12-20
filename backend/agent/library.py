@@ -84,3 +84,11 @@ def search(query: str, k: int = 3) -> list[dict]:
 
 def technique_names() -> list[str]:
     return [n[:-3] for n in _local_docs() if n.startswith("technique-")]
+
+
+def title_of(source: str) -> str:
+    text = _local_docs().get(source, "")
+    for line in text.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return source.replace("technique-", "").replace(".md", "").replace("-", " ").capitalize()

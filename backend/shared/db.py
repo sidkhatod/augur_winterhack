@@ -70,6 +70,16 @@ def get_student(student_id: str) -> dict | None:
     return from_ddb(item) if item else None
 
 
+ADJECTIVES = ["Quiet", "Gentle", "Bright", "Calm", "Brave", "Kind", "Steady", "Soft", "Warm", "Clever", "Patient", "Hopeful"]
+ANIMALS = ["Falcon", "Otter", "Maple", "Heron", "Panda", "Sparrow", "Koala", "Robin", "Lynx", "Willow", "Dolphin", "Finch"]
+
+
+def random_alias() -> str:
+    import random
+
+    return f"{random.choice(ADJECTIVES)} {random.choice(ANIMALS)}"
+
+
 def ensure_student(student_id: str, claims: dict) -> dict:
     student = get_student(student_id)
     if student:
@@ -77,7 +87,11 @@ def ensure_student(student_id: str, claims: dict) -> dict:
     student = {
         "student_id": student_id,
         "institution_id": claims.get("custom:institution") or config.DEFAULT_INSTITUTION,
-        "name": claims.get("given_name") or claims.get("name") or claims.get("email", "").split("@")[0],
+        # Anonymous by default: everyone (counsellors included) sees an alias until the student shares more.
+        "name": claims.get("given_name") or random_alias(),
+        "alias": True,
+        # Kept for crisis contact and opted-in reminders only; never shown on routine counsellor screens.
+        "email": claims.get("email", ""),
         "consent": None,
         "summary": "",
         "created_at": now_iso(),

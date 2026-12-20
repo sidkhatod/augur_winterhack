@@ -97,7 +97,8 @@ def lambda_handler(event, context):
 
     turn_context = ctx.build_context(student, verdict, ctx.today_emotions(sid), ctx.trend_summary(sid),
                                      ctx.week_patterns(sid))
-    agent = build_companion(student, history, turn_context, on_request_human)
+    trace: dict = {}
+    agent = build_companion(student, history, turn_context, on_request_human, trace)
     reply = str(agent(msg)).strip()
     reply, modified = output_gate(reply, regenerate=lambda instruction: str(agent(instruction)).strip())
 
@@ -109,4 +110,11 @@ def lambda_handler(event, context):
     except Exception:  # noqa: BLE001
         log.warning("summary refresh failed")
 
-    return respond(200, ChatResponse(reply=reply, risk_level=verdict.risk_level))
+    technique = None
+    if trace.get("technique", "").startswith("technique-"):
+        from agent import library
+
+        tid = trace["technique"][len("technique-"):-3]
+        technique = {"id": tid, "title": library.title_of(trace["technique"]), "minutes": 3}
+    senses = [e for e in ctx.today_emotions(sid).split(", ") if e and e != "unknown"][:2]
+    return respond(200, ChatResponse(reply=reply, risk_level=verdict.risk_level, senses=senses, technique=technique))

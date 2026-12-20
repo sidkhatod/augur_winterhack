@@ -30,7 +30,8 @@ def to_strands_messages(history: list[dict]) -> list[dict]:
     return msgs
 
 
-def build_companion(student: dict, history: list[dict], context: str, on_request_human=None) -> Agent:
+def build_companion(student: dict, history: list[dict], context: str, on_request_human=None,
+                    trace: dict | None = None) -> Agent:
     student_id = student["student_id"]
 
     @tool
@@ -51,7 +52,10 @@ def build_companion(student: dict, history: list[dict], context: str, on_request
     def search_cbt_library(query: str) -> list:
         """Search Augur's vetted CBT library (techniques, psychoeducation, campus resources).
         Always call this before teaching any technique, and teach only what it returns."""
-        return library.search(query, k=3)
+        results = library.search(query, k=3)
+        if trace is not None and results:
+            trace["technique"] = results[0]["source"]  # lets the app show the technique as a card
+        return results
 
     @tool
     def log_exercise(technique: str, completed: bool, helpfulness: int = 0) -> str:

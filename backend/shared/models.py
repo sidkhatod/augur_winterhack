@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 RiskLevel = Literal[0, 1, 2, 3]
 Intent = Literal["venting", "technique", "info", "human", "other"]
@@ -34,6 +34,13 @@ class CheckIn(BaseModel):
     energy: int | None = Field(default=None, ge=1, le=10)
     academic_load: int | None = Field(default=None, ge=1, le=10)
     motivation: int | None = Field(default=None, ge=1, le=10)
+    # v2 check-in chips (emotions, sleep, study, social, health). Emotion chips feed insights directly.
+    tags: list[str] = Field(default_factory=list, max_length=40)
+
+    @field_validator("tags")
+    @classmethod
+    def _short_tags(cls, v: list[str]) -> list[str]:
+        return [t.strip()[:30] for t in v if t and t.strip()][:40]
 
 
 class TextFeatures(BaseModel):
@@ -60,6 +67,8 @@ class ChatResponse(BaseModel):
     crisis: bool = False
     risk_level: int = 0
     crisis_resources: list[dict] = []
+    senses: list[str] = []            # feelings Augur noticed today (from Layer 1 labels), shown as a chip
+    technique: dict | None = None     # {"id", "title", "minutes"} when the companion picked a technique
 
 
 class ConsentUpdate(BaseModel):

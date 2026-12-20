@@ -15,10 +15,67 @@ class SessionRequest(BaseModel):
     preferred: str = Field(default="", max_length=80)   # e.g. "weekday evenings"
 
 
+class AliasUpdate(BaseModel):
+    alias: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z][A-Za-z ]+$")
+
+
+class ReminderUpdate(BaseModel):
+    enabled: bool
+    email: str | None = Field(default=None, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    time: str = Field(default="21:30", pattern=r"^([01]\d|2[0-3]):(00|30)$")
+
+
+class ShareRequest(BaseModel):
+    note: str = Field(default="", max_length=500)
+    preferred: str = Field(default="", max_length=80)
+    slot: str = Field(default="", max_length=40)
+    include_trends: bool = True
+    include_themes: bool = True
+    alias_only: bool = True
+
+
 class ExerciseLog(BaseModel):
     technique: str = Field(min_length=1, max_length=60)
     completed: bool = True
     helpfulness: int = Field(default=0, ge=0, le=5)
+
+
+def _summary(student: dict) -> dict:
+    """What a counsellor would receive if the student shares: plain words, no diagnosis, no messages.
+    Computed from the student's own check-ins with the same engine the counsellor side uses."""
+    from datetime import date, timedelta
+
+    from insights import bayes
+
+    today = date.fromisoformat(db.today_ist())
+    rows = db.checkins_since(student["student_id"], (today - timedelta(days=27)).isoformat())
+    if len(rows) < 3:
+        return {"enough_data": False}
+    a = bayes.analyse(rows, today, bayes.DEFAULT_PRIORS)
+    sig = a["signals"]
+    emotions, topics = {}, {}
+    for r in rows:
+        if (today - date.fromisoformat(r["date"])).days >= 14:
+            continue
+        for f in [r.get("journal_features") or {}] + list(r.get("chat_features") or []):
+            for e in f.get("emotions", []):
+                emotions[e] = emotions.get(e, 0) + 1
+            for t in f.get("topics", []):
+                topics[t] = topics.get(t, 0) + 1
+    top_e = [e for e, _ in sorted(emotions.items(), key=lambda kv: -kv[1])[:3]]
+    top_t = [t.replace("_", " ") for t, _ in sorted(topics.items(), key=lambda kv: -kv[1])[:2]]
+    shared = (f"Feeling {', '.join(top_e)}" if top_e else "Nothing specific yet") + (f"; mostly about {' and '.join(top_t)}." if top_t else ".")
+    measured = []
+    for k, label, unit in (("sleep_hours", "Sleep", "h"), ("mood", "Mood", "/10"), ("social_contact", "Time with people", "/3")):
+        p = sig.get(k) or {}
+        if p.get("recent_mean") is not None and p.get("baseline_mean") is not None:
+            measured.append(f"{label} {p['baseline_mean']:.1f}{unit} before, {p['recent_mean']:.1f}{unit} this week")
+    worse = [bayes.LABELS[k].lower() for k, p in sig.items() if (p.get("p_worse") or 0) >= 0.8]
+    pattern = ("Lower than usual: " + ", ".join(worse) + ".") if worse else "No clear change from your usual."
+    step = ("A short chat with a counsellor about sleep and how the week has felt." if "sleep" in worse else
+            "A short chat with a counsellor about what's been weighing on you.")
+    return {"enough_data": True, "shared": shared, "measured": "; ".join(measured) + ".", "pattern": pattern,
+            "next_step": step, "days": len(rows)}
 
 
 def _session_status(student: dict) -> dict | None:
@@ -44,13 +101,38 @@ def lambda_handler(event, context):
         db.audit("student_erased", sid, sid, counts)  # counts only, no content
         return respond(200, {"erased": True, **counts})
 
+    if route == "GET /me/summary":
+        return respond(200, _summary(student))
+
+    if route == "PUT /me/alias":
+        body = parse(event, AliasUpdate)
+        db.update_student(sid, name=body.alias.strip(), alias=True)
+        return respond(200, {"ok": True, "name": body.alias.strip()})
+
+    if route == "PUT /me/reminder":
+        body = parse(event, ReminderUpdate)
+        email = body.email or student.get("reminder_email") or claims(event).get("email") or student.get("email", "")
+        db.update_student(sid, reminder={"enabled": body.enabled, "time": body.time}, reminder_email=email)
+        return respond(200, {"ok": True, "reminder": {"enabled": body.enabled, "time": body.time}, "email": email})
+
+    if route == "POST /me/reminder/test":
+        from reminders.handler import send
+
+        email = student.get("reminder_email") or claims(event).get("email") or student.get("email", "")
+        return respond(200, {"sent": send(email, student.get("name") or "there"), "email": email})
+
     if route == "POST /me/session-request":
-        body = parse(event, SessionRequest)
+        body = parse(event, ShareRequest)
+        summary = _summary(student) if (body.include_trends or body.include_themes) else {}
+        shared = {k: v for k, v in summary.items() if (k == "shared" and body.include_themes) or
+                  (k in ("measured", "pattern", "next_step") and body.include_trends)}
         flag = db.put_flag(student["institution_id"], {
             "student_id": sid, "student_name": student.get("name"), "kind": "request", "tier": "elevated",
             "explanations": ["Student asked for a counsellor session"
-                             + (f" ({body.preferred})" if body.preferred else "")],
-            "origin": "app", "request_note": body.note})
+                             + (f" ({body.slot or body.preferred})" if (body.slot or body.preferred) else "")],
+            "origin": "app", "request_note": body.note, "requested_slot": body.slot,
+            "shared_summary": shared, "consent_level": "L2 summary shared" if shared else "L1 request only",
+            "identity_shared": not body.alias_only})
         db.audit("session_requested", sid, sid, {"flag_id": flag["flag_id"]})
         return respond(200, {"ok": True, "session": _session_status(db.get_student(sid) or student)})
 
@@ -75,4 +157,6 @@ def lambda_handler(event, context):
         "consent": student.get("consent"),
         "roles": sorted(groups(event)),
         "session": _session_status(student),
+        "reminder": student.get("reminder"),
+        "email": student.get("reminder_email") or claims(event).get("email") or student.get("email", ""),
     })

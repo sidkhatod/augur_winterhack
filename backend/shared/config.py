@@ -25,6 +25,8 @@ AUDIT_TABLE = os.environ.get("AUDIT_TABLE", "augur-audit")
 
 # Escalation
 ALERT_TOPIC_ARN = os.environ.get("ALERT_TOPIC_ARN", "")
+SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "")     # SES-verified sender for check-in reminders
+APP_URL = os.environ.get("APP_URL", "")               # link in reminder emails
 CAMPUS_EMERGENCY_NUMBER = os.environ.get("CAMPUS_EMERGENCY_NUMBER", "")  # e.g. the counselling centre's 24x7 line
 DEFAULT_INSTITUTION = os.environ.get("DEFAULT_INSTITUTION", "demo-campus")
 

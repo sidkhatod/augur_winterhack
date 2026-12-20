@@ -198,3 +198,44 @@ def test_exercise_log_feeds_companion_follow_up(tables):
     student.lambda_handler(api_event("GET /me", sub="stu-8"), None)
     student.lambda_handler(api_event("POST /me/exercise", sub="stu-8", body={"technique": "slow breathing", "helpfulness": 4}), None)
     assert db.get_student("stu-8")["last_exercise"]["technique"] == "slow breathing"
+
+
+def test_v2_student_routes_alias_chips_summary_reminder(tables, monkeypatch):
+    from datetime import date, timedelta
+
+    from shared import db
+    from student import handler as student
+    from checkin import handler as checkin
+
+    me = json.loads(student.lambda_handler(api_event("GET /me", sub="stu-v2"), None)["body"])
+    assert me["name"]  # alias or given name
+    student.lambda_handler(api_event("PUT /me/consent", sub="stu-v2", body={"trend_analysis": True, "counsellor_flags": True,
+                                                                            "counsellor_excerpts": False, "model_improvement": False}), None)
+    r = student.lambda_handler(api_event("PUT /me/alias", sub="stu-v2", body={"alias": "Quiet Falcon"}), None)
+    assert json.loads(r["body"])["name"] == "Quiet Falcon"
+
+    r = checkin.lambda_handler(api_event("POST /checkins", sub="stu-v2", body={
+        "mood": 4, "sleep_hours": 4.5, "stress": 7, "social_contact": 0, "tags": ["anxious", "lonely", "exam prep", "under 5h"]}), None)
+    row = json.loads(r["body"])["checkin"]
+    assert row["journal_features"]["emotions"] == ["anxiety", "loneliness"] and "exams" in row["journal_features"]["topics"]
+
+    today = date.fromisoformat(db.today_ist())
+    for i in range(1, 12):
+        db.put_checkin("stu-v2", (today - timedelta(days=i)).isoformat(),
+                       {"mood": 7 if i > 6 else 4, "sleep_hours": 7.5 if i > 6 else 5, "stress": 5, "social_contact": 2})
+    s = json.loads(student.lambda_handler(api_event("GET /me/summary", sub="stu-v2"), None)["body"])
+    assert s["enough_data"] and "Sleep" in s["measured"]
+    for word in ("depress", "disorder", "impairment"):
+        assert word not in json.dumps(s).lower()
+
+    r = student.lambda_handler(api_event("POST /me/session-request", sub="stu-v2", body={"slot": "Mon 3:30 PM", "include_themes": False}), None)
+    flag = next(f for f in db.list_flags("demo-campus") if f.get("student_id") == "stu-v2")
+    assert "shared" not in flag["shared_summary"] and "measured" in flag["shared_summary"] and flag["identity_shared"] is False
+
+    r = student.lambda_handler(api_event("PUT /me/reminder", sub="stu-v2", body={"enabled": True, "time": "21:30", "email": "me@example.com"}), None)
+    assert json.loads(r["body"])["email"] == "me@example.com"
+    from reminders.handler import IST, due
+    from datetime import datetime
+    st = db.get_student("stu-v2")
+    assert due(st, datetime(2030, 1, 1, 21, 40, tzinfo=IST)) is True     # no check-in that day
+    assert due(st, datetime(2030, 1, 1, 20, 40, tzinfo=IST)) is False    # wrong time
