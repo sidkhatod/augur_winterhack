@@ -39,6 +39,22 @@ def _history(event, sid):
     ]})
 
 
+def _journal(event, student: dict):
+    """POST /journal: a journal entry from the student's tools. Same safety gate as chat; the text feeds
+    Layer 1 features (emotions, thinking patterns) for insights. The text itself is not stored."""
+    sid = student["student_id"]
+    text = parse(event, ChatRequest).message.strip()
+    verdict = input_gate(text)
+    _queue_features(sid, text)
+    db.audit("journal_entry", sid, sid, {"risk_level": verdict.risk_level, "chars": len(text)})
+    if verdict.risk_level >= 2:
+        escalation.escalate(student, verdict, origin="journal")
+        return respond(200, {"saved": True, "crisis": True, "risk_level": verdict.risk_level,
+                             "reply": escalation.crisis_message(verdict.risk_level, student.get("name")),
+                             "crisis_resources": escalation.crisis_resources()})
+    return respond(200, {"saved": True, "crisis": False, "risk_level": verdict.risk_level})
+
+
 @handle
 def lambda_handler(event, context):
     sid = user_id(event)
@@ -47,6 +63,8 @@ def lambda_handler(event, context):
         return _history(event, sid)
     if not student.get("consent"):
         raise HttpError(409, "consent required before chatting")
+    if event.get("routeKey") == "POST /journal":
+        return _journal(event, student)
 
     msg = parse(event, ChatRequest).message.strip()
     history = db.recent_messages(sid, config.HISTORY_MESSAGES)

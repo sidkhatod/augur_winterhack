@@ -259,6 +259,8 @@ Resources:
         Me: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me, Method: GET } }
         Erase: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me, Method: DELETE } }
         Consent: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/consent, Method: PUT } }
+        SessionRequest: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/session-request, Method: POST } }
+        Exercise: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/exercise, Method: POST } }
 
   CheckInFunction:
     Type: AWS::Serverless::Function
@@ -354,6 +356,7 @@ Resources:
       Events:
         Post: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /chat, Method: POST } }
         History: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /chat/history, Method: GET } }
+        Journal: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /journal, Method: POST } }
 
   InsightsFunction:
     Type: AWS::Serverless::Function
@@ -433,6 +436,9 @@ Resources:
         Student: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/students/{studentId}', Method: GET } }
         Ack: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/flags/ack', Method: POST } }
         Outcome: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: '/flags/outcome', Method: POST } }
+        Clients: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /clients, Method: GET } }
+        ClientNote: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /clients/note, Method: POST } }
+        ClientStatus: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /clients/status, Method: POST } }
 
 Outputs:
   ApiUrl:

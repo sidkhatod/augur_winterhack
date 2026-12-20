@@ -43,6 +43,9 @@ def run_for_student(student: dict, today: date, rules: list[dict], rows: list[di
         return None
     analysis = bayes.analyse(rows, today, priors or bayes.DEFAULT_PRIORS, weights,
                              first_day=_first_day(student, rows))
+    hist = [h for h in (student.get("score_history") or []) if h.get("date") != today.isoformat()]
+    hist.append({"date": today.isoformat(), "score": analysis["score"], "tier": analysis["tier"]})
+    db.update_student(sid, score_history=hist[-90:])  # progress over time for the counsellor
     rule_rows = [r for r in rows if (today - date.fromisoformat(r["date"])).days < 21]
     reports = build_reports(rule_rows, today)
     existing = db.open_trend_flags(inst, sid)

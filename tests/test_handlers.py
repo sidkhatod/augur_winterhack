@@ -162,3 +162,39 @@ def test_delete_me_erases_student_data_but_not_others(tables, monkeypatch):
     audits = tables.Table("augur-audit").scan()["Items"]
     assert any(a["action"] == "student_erased" for a in audits)
     assert not any("hello" in str(a) for a in audits)
+
+
+def test_clients_session_requests_and_notes(tables):
+    from counsellor import handler as counsellor
+    from shared import db
+    from student import handler as student
+
+    student.lambda_handler(api_event("GET /me", sub="stu-7"), None)
+    r = student.lambda_handler(api_event("POST /me/session-request", sub="stu-7", body={"preferred": "evenings"}), None)
+    assert json.loads(r["body"])["session"]["status"] == "waiting"
+    flag = next(f for f in db.list_flags("demo-campus") if f["kind"] == "request")
+
+    def c(route, body=None):
+        return counsellor.lambda_handler(api_event(route, sub="c-1", groups="counsellors", body=body), None)
+    c("POST /flags/outcome", {"flag_id": flag["flag_id"], "outcome": "confirmed"})
+    clients = json.loads(c("GET /clients")["body"])["clients"]
+    assert [x["student_id"] for x in clients] == ["stu-7"]
+
+    c("POST /clients/note", {"student_id": "stu-7", "text": "First session went well.", "kind": "session",
+                             "next_session": "2026-12-24T16:00", "next_followup": "2026-12-22"})
+    client = json.loads(c("GET /clients")["body"])["clients"][0]
+    assert client["sessions"] == 1 and client["next_session"] == "2026-12-24T16:00"
+    me = json.loads(student.lambda_handler(api_event("GET /me", sub="stu-7"), None)["body"])
+    assert me["session"]["status"] == "scheduled"
+
+    c("POST /clients/status", {"student_id": "stu-7", "status": "closed"})
+    assert json.loads(c("GET /clients")["body"])["clients"] == []
+
+
+def test_exercise_log_feeds_companion_follow_up(tables):
+    from shared import db
+    from student import handler as student
+
+    student.lambda_handler(api_event("GET /me", sub="stu-8"), None)
+    student.lambda_handler(api_event("POST /me/exercise", sub="stu-8", body={"technique": "slow breathing", "helpfulness": 4}), None)
+    assert db.get_student("stu-8")["last_exercise"]["technique"] == "slow breathing"

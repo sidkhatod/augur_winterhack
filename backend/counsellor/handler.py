@@ -5,13 +5,18 @@ GET  /analytics              campus trends (groups of 10+ students only) and the
 GET  /students/{studentId}   21-day series, flags, SOAP draft (respecting the student's consent)
 POST /flags/ack              {"flag_id": ...}
 POST /flags/outcome          {"flag_id": ..., "outcome": confirmed|not_a_concern|already_in_care}
+GET  /clients                students in the counsellor's care: progress (score history), next session, follow-ups
+POST /clients/note           {"student_id", "text", "kind": note|session, "next_session"?, "next_followup"?}
+POST /clients/status         {"student_id", "status": active|closed}
 """
 from __future__ import annotations
 
 import json
 from datetime import date, timedelta
 
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 from insights.rules import rank
 from shared import db
@@ -27,6 +32,41 @@ class FlagRef(BaseModel):
 
 class FlagOutcome(OutcomeUpdate):
     flag_id: str
+
+
+class ClientNote(BaseModel):
+    student_id: str
+    text: str = Field(default="", max_length=2000)
+    kind: Literal["note", "session"] = "note"
+    next_session: str | None = Field(default=None, max_length=40)    # ISO date/time
+    next_followup: str | None = Field(default=None, max_length=10)   # ISO date
+
+
+class ClientStatus(BaseModel):
+    student_id: str
+    status: Literal["active", "closed"]
+
+
+def _start_care(student_id: str, me: str, reason: str) -> None:
+    s = db.get_student(student_id) or {}
+    care = s.get("care") or {}
+    if care.get("status") != "active":
+        care = {**care, "status": "active", "since": db.today_ist(), "counsellor": me, "reason": reason,
+                "notes": care.get("notes", [])}
+        db.update_student(student_id, care=care)
+
+
+def _client_summary(s: dict) -> dict:
+    care = s.get("care") or {}
+    hist = s.get("score_history") or []
+    return {"student_id": s["student_id"], "name": s.get("name"), "since": care.get("since"),
+            "status": care.get("status"), "reason": care.get("reason"),
+            "next_session": care.get("next_session"), "next_followup": care.get("next_followup"),
+            "last_note": (care.get("notes") or [{}])[-1].get("text") if care.get("notes") else None,
+            "sessions": len([n for n in care.get("notes", []) if n.get("kind") == "session"]),
+            "score_history": hist[-28:],
+            "score_now": hist[-1]["score"] if hist else None,
+            "score_at_start": next((h["score"] for h in hist if h["date"] >= (care.get("since") or "")), None)}
 
 
 def _queue_rank(f: dict) -> tuple:
@@ -62,6 +102,48 @@ def lambda_handler(event, context):
         flags.sort(key=lambda f: f.get("created_at", ""), reverse=True)  # newest first...
         flags.sort(key=_queue_rank)  # ...within: open alerts, then by tier (stable sort)
         return respond(200, {"flags": [_summary(f) for f in flags]})
+
+    if route == "GET /clients":
+        clients = [_client_summary(s) for s in db.students_in_institution(inst)
+                   if (s.get("care") or {}).get("status") == "active"]
+        today = db.today_ist()
+        due = [c for c in clients if (c.get("next_followup") or "9999") <= today]
+        return respond(200, {"clients": sorted(clients, key=lambda c: c.get("next_followup") or "9999"),
+                             "followups_due": len(due)})
+
+    if route == "POST /clients/note":
+        body = parse(event, ClientNote)
+        s = db.get_student(body.student_id)
+        if not s or s.get("institution_id") != inst:
+            raise HttpError(404, "student not found")
+        _start_care(body.student_id, me, "added by counsellor")
+        s = db.get_student(body.student_id) or s
+        care = s.get("care") or {}
+        notes = care.get("notes", [])
+        if body.text.strip():
+            notes = (notes + [{"ts": db.now_iso(), "by": me, "text": body.text.strip(),
+                               "kind": body.kind}])[-100:]
+        care = {**care, "notes": notes}
+        if body.next_session is not None:
+            care["next_session"] = body.next_session or None
+        if body.next_followup is not None:
+            care["next_followup"] = body.next_followup or None
+        db.update_student(body.student_id, care=care)
+        db.audit("client_note", me, body.student_id, {"has_text": bool(body.text.strip())})
+        return respond(200, {"ok": True, "client": _client_summary({**s, "care": care})})
+
+    if route == "POST /clients/status":
+        body = parse(event, ClientStatus)
+        s = db.get_student(body.student_id)
+        if not s or s.get("institution_id") != inst:
+            raise HttpError(404, "student not found")
+        if body.status == "active":
+            _start_care(body.student_id, me, "added by counsellor")
+        else:
+            db.update_student(body.student_id, care={**(s.get("care") or {}), "status": "closed",
+                                                     "closed_at": db.today_ist()})
+        db.audit("client_status", me, body.student_id, {"status": body.status})
+        return respond(200, {"ok": True})
 
     if route == "GET /analytics":
         from .analytics import campus_report
@@ -99,6 +181,8 @@ def lambda_handler(event, context):
             "reports": (latest_trend or {}).get("reports"),
             "soap": (latest_trend or {}).get("soap"),
             "score": (latest_trend or {}).get("score"),
+            "care": student.get("care"),
+            "score_history": (student.get("score_history") or [])[-60:],
         })
 
     if route == "POST /flags/ack":
@@ -116,6 +200,9 @@ def lambda_handler(event, context):
                        outcome_note=body.note or "", outcome_by=me, closed_at=db.now_iso())
         # These labels are the training data the Phase 3 learned models need.
         db.audit("flag_outcome", me, f["student_id"], json.loads(body.model_dump_json()))
+        if body.outcome == "confirmed" or f.get("kind") == "request":
+            _start_care(f["student_id"], me, "referred by Augur" if f.get("kind") == "trend" else
+                        ("crisis alert" if f.get("kind") == "alert" else "student asked"))
         return respond(200, {"ok": True})
 
     raise HttpError(404, "unknown route")

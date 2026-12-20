@@ -104,4 +104,27 @@ def generate(today: date, seed: int = 7) -> dict:
         r["motivation"] = int(_clip(round(r["mood"] * 0.8 + extra.gauss(0.8, 0.9)), 1, 10))
         r["academic_load"] = int(_clip(round(extra.gauss(6, 1.2)) + (2 if r["stress"] >= 7 else 0), 1, 10))
 
+    # Two students already in a counsellor's care, improving: they fill "My clients" with progress.
+    def history(start, end, days=21):
+        return [{"date": (today - timedelta(days=d)).isoformat(),
+                 "score": round(_clip(start + (end - start) * (days - d) / days + extra.gauss(0, 4), 1, 99), 1),
+                 "tier": "none"} for d in range(days, -1, -1)]
+
+    care_notes = {
+        "Ishita": ("crisis alert", [("session", "First session. Exam anxiety and panic before vivas. Agreed to try slow breathing daily."),
+                                    ("session", "Breathing helping; still avoiding the lab group. Planned one small step: sit with them once."),
+                                    ("note", "Sent a check-in message. Replied positively.")]),
+        "Rohan": ("referred by Augur", [("session", "Referred after a sleep and withdrawal pattern. Homesick, first year. Started behavioural activation."),
+                                        ("note", "Joined the photography club. Sleep back to about 7 hours.")]),
+    }
+    for s in students:
+        if s["name"] in care_notes:
+            reason, notes = care_notes[s["name"]]
+            s["care"] = {"status": "active", "since": (today - timedelta(days=18)).isoformat(), "counsellor": "demo",
+                         "reason": reason, "next_session": (today + timedelta(days=2)).isoformat() + "T16:00",
+                         "next_followup": today.isoformat() if s["name"] == "Rohan" else (today + timedelta(days=5)).isoformat(),
+                         "notes": [{"ts": (today - timedelta(days=16 - 6 * i)).isoformat() + "T10:00:00+05:30", "by": "demo",
+                                    "kind": k, "text": t} for i, (k, t) in enumerate(notes)]}
+            s["score_history"] = history(82, 28) if s["name"] == "Ishita" else history(74, 33)
+
     return {"institution_id": INSTITUTION, "students": students, "checkins": rows, "flags": flags}
