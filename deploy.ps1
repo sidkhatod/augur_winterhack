@@ -3,6 +3,7 @@
 #
 # Needs: AWS CLI v2 signed in (aws sts get-caller-identity works), AWS SAM CLI, Python 3.12 (py launcher).
 # First:  $env:HF_TOKEN = "hf_..."   (stored in SSM as a SecureString; never printed or committed)
+# Free alternative: $env:GROQ_API_KEY = "gsk_..." and add -Provider groq (same gpt-oss-120b model, no card needed)
 # Steps: smoke test -> red team -> sam build -> token to SSM -> sam deploy -> frontend\.env.local
 #        -> demo users -> demo data -> Amplify Hosting. Results: redteam-results.txt, frontend-url.txt
 # Safe to re-run: every step is idempotent.
@@ -12,7 +13,8 @@ param(
   [Parameter(Mandatory = $true)] [string] $StudentEmail,
   [Parameter(Mandatory = $true)] [string] $CounsellorEmail,
   [Parameter(Mandatory = $true)] [string] $DemoPassword,
-  [string] $ModelId = "openai/gpt-oss-120b:fastest",
+  [ValidateSet("hf", "groq")] [string] $Provider = "hf",
+  [string] $ModelId = "",
   [string] $Stack = "augur",
   [string] $Region = "ap-south-1",
   [switch] $SkipSmoke,
@@ -48,11 +50,27 @@ $env:AWS_REGION = $Region
 $env:AWS_DEFAULT_REGION = $Region
 $api = if ($env:LLM_API) { $env:LLM_API } else { "hf" }
 $env:LLM_API = $api
-if ($api -eq "hf" -and -not $env:HF_TOKEN) {
-  Write-Host "Set your Hugging Face token first (it is never printed or committed):" -ForegroundColor Red
-  Write-Host '  $env:HF_TOKEN = "hf_..."' -ForegroundColor Red
-  exit 1
+if ($Provider -eq "groq") {
+  if (-not $env:GROQ_API_KEY) {
+    Write-Host 'Set your Groq key first:  $env:GROQ_API_KEY = "gsk_..."' -ForegroundColor Red; exit 1
+  }
+  $baseUrl = "https://api.groq.com/openai/v1"
+  $apiKey = $env:GROQ_API_KEY
+  if (-not $ModelId) { $ModelId = "openai/gpt-oss-120b" }
+  if (-not $env:REDTEAM_PACE_SECONDS) { $env:REDTEAM_PACE_SECONDS = "3" }   # free tier: 30 requests/min
+  if (-not $env:LLM_MAX_RETRIES) { $env:LLM_MAX_RETRIES = "4" }
+} else {
+  if ($api -eq "hf" -and -not $env:HF_TOKEN) {
+    Write-Host "Set your Hugging Face token first (it is never printed or committed):" -ForegroundColor Red
+    Write-Host '  $env:HF_TOKEN = "hf_..."' -ForegroundColor Red
+    exit 1
+  }
+  $baseUrl = "https://router.huggingface.co/v1"
+  $apiKey = $env:HF_TOKEN
+  if (-not $ModelId) { $ModelId = "openai/gpt-oss-120b:fastest" }
 }
+$env:LLM_BASE_URL = $baseUrl
+if ($apiKey) { $env:LLM_API_KEY = $apiKey }
 if (-not $env:REASONING_EFFORT) { $env:REASONING_EFFORT = "low" }
 $env:CHAT_MODEL_ID = $ModelId
 $env:FAST_MODEL_ID = $ModelId
@@ -88,16 +106,16 @@ Step "sam build"
 if ($UseContainer) { sam build -t infra\template.yaml --use-container } else { sam build -t infra\template.yaml }
 Check "sam build (try -UseContainer if a package failed to build)"
 
-if ($env:HF_TOKEN) {
-  Step "Storing the Hugging Face token in SSM Parameter Store (SecureString, not printed)"
+if ($apiKey) {
+  Step "Storing the $Provider API key in SSM Parameter Store (SecureString, not printed)"
   aws ssm put-parameter --region $Region --name "/augur/hf-token" --type SecureString --overwrite `
-    --value $env:HF_TOKEN --query Version --output text | Out-Null
+    --value $apiKey --query Version --output text | Out-Null
   Check "ssm put-parameter"
 }
 
 Step "sam deploy (first run takes 3-6 minutes)"
 $effort = $env:REASONING_EFFORT
-$overrides = @("ChatModelId=$ModelId", "FastModelId=$ModelId", "AlertEmail=$AlertEmail", "LlmApi=$api")
+$overrides = @("ChatModelId=$ModelId", "FastModelId=$ModelId", "AlertEmail=$AlertEmail", "LlmApi=$api", "LlmBaseUrl=$baseUrl")
 if ($effort) { $overrides += "ReasoningEffort=$effort" }   # SAM rejects empty values
 sam deploy --stack-name $Stack --region $Region --resolve-s3 --capabilities CAPABILITY_IAM `
   --no-confirm-changeset --no-fail-on-empty-changeset `

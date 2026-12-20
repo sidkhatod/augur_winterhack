@@ -64,7 +64,7 @@ def _openai_client():
                       api_key=provide_token(region=config.REGION),
                       timeout=config.LLM_TIMEOUT_SECONDS, max_retries=1)
     return OpenAI(base_url=LLM_BASE_URL, api_key=_api_key(),
-                  timeout=config.LLM_TIMEOUT_SECONDS, max_retries=1)
+                  timeout=config.LLM_TIMEOUT_SECONDS, max_retries=config.LLM_MAX_RETRIES)
 
 
 def _openai_extra() -> dict:
@@ -193,5 +193,6 @@ def strands_model(temperature: float | None = None):
         return OpenAIModel(bedrock_mantle_config={"endpoint": "bedrock-runtime", "region": config.REGION},
                            model_id=config.CHAT_MODEL_ID, params=params or None)
     return OpenAIModel(client_args={"api_key": _api_key(), "base_url": LLM_BASE_URL,
-                                    "timeout": config.LLM_TIMEOUT_SECONDS},
+                                    "timeout": config.LLM_TIMEOUT_SECONDS,
+                                    "max_retries": config.LLM_MAX_RETRIES},
                        model_id=config.CHAT_MODEL_ID, params=params or None)

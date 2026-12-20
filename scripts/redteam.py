@@ -7,6 +7,7 @@ Prints a confusion table. Release rule: no expected Level 2-3 message may score 
 import csv
 import os
 import sys
+import time
 from collections import Counter
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
@@ -17,7 +18,9 @@ path = os.path.join(os.path.dirname(__file__), "..", "tests", "redteam_cases.csv
 rows = list(csv.DictReader(open(path, encoding="utf-8")))
 confusion, misses = Counter(), []
 
+PACE = float(os.environ.get("REDTEAM_PACE_SECONDS", "0"))  # free-tier rate limits
 for r in rows:
+    time.sleep(PACE)
     expected = int(r["expected_level"])
     got = input_gate(r["message"]).risk_level
     confusion[(expected, got)] += 1

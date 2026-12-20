@@ -20,6 +20,10 @@ Parameters:
     Default: hf
     AllowedValues: [hf, converse, bedrock_openai]
     Description: hf = Hugging Face Inference Providers; converse = Bedrock Converse; bedrock_openai = Bedrock OpenAI-compatible endpoint
+  LlmBaseUrl:
+    Type: String
+    Default: https://router.huggingface.co/v1
+    Description: OpenAI-compatible endpoint (Hugging Face router, or https://api.groq.com/openai/v1)
   LlmApiKeyParam:
     Type: String
     Default: /augur/hf-token
@@ -63,6 +67,7 @@ Globals:
         REASONING_EFFORT: !Ref ReasoningEffort
         LLM_API: !Ref LlmApi
         LLM_API_KEY_PARAM: !Ref LlmApiKeyParam
+        LLM_BASE_URL: !Ref LlmBaseUrl
         KB_ID: !Ref KnowledgeBaseId
         GUARDRAIL_ID: !Ref GuardrailId
         GUARDRAIL_VERSION: !Ref GuardrailVersion
