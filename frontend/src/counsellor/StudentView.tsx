@@ -114,6 +114,17 @@ export default function StudentView({ id: idProp, embedded = false, onChanged }:
               </div>
             </div>
           ))}
+          {d.shared && (
+            <div className="soap shared-box">
+              <div className="soap-label">Shared by the student · {d.shared.consent_level}{d.shared.slot ? ` · asked for ${d.shared.slot}` : ""}</div>
+              {d.shared.summary.shared && <p><b>S</b> {d.shared.summary.shared}</p>}
+              {d.shared.summary.measured && <p><b>O</b> {d.shared.summary.measured}</p>}
+              {d.shared.summary.pattern && <p><b>A</b> {d.shared.summary.pattern}</p>}
+              {d.shared.summary.next_step && <p><b>P</b> {d.shared.summary.next_step}</p>}
+              {d.shared.note && <p className="muted small">Note: {d.shared.note}</p>}
+            </div>
+          )}
+          {d.contact && <p className="small">Contact (shared by the student or a live alert): <b>{d.contact}</b></p>}
           {d.score && <ScoreCard s={d.score} />}
           {d.soap && (
             <div className="soap">

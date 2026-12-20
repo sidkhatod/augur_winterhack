@@ -39,7 +39,7 @@ const flags: Flag[] = [
     explanations: ["An already-flagged student has stopped checking in"], origin: "insights", created_at: iso(900),
     acknowledged_at: iso(860) },
 ];
-const me: Me = { student_id: "demo-riya", name: "Riya", institution_id: "demo-campus", roles: ["students"],
+const me: Me = { student_id: "demo-riya", name: "Quiet Falcon", institution_id: "demo-campus", roles: ["students"],
   consent: { companion: true, trend_analysis: true, counsellor_flags: true, counsellor_excerpts: false, model_improvement: false } };
 const detail: StudentDetail = {
   student: { student_id: "demo-aarav", name: "Aarav", consent: me.consent! },
@@ -75,6 +75,13 @@ export async function mockApi(path: string, init: RequestInit = {}): Promise<unk
   if (path === "/me" && method === "GET") return { ...me, session: sessionReq ? { status: "waiting", requested_at: new Date().toISOString() } : null };
   if (path === "/me/session-request") { sessionReq = true; return { ok: true }; }
   if (path === "/me/exercise") return { ok: true };
+  if (path === "/me/alias") { me.name = body.alias; return { ok: true, name: body.alias }; }
+  if (path === "/me/reminder") return { ok: true, reminder: body, email: body.email ?? "riya@college.ac.in" };
+  if (path === "/me/reminder/test") return { sent: true, email: "riya@college.ac.in" };
+  if (path === "/me/summary") return { enough_data: true, days: 21,
+    shared: "Feeling overwhelmed, anxiety; mostly about exams and hostel.",
+    measured: "Sleep 7.2h before, 5.1h this week; Mood 7.1/10 before, 4.6/10 this week; Time with people 2.4/3 before, 1.1/3 this week.",
+    pattern: "Lower than usual: sleep, mood, time with people.", next_step: "A short chat with a counsellor about sleep and how the week has felt." };
   if (path === "/journal") return { saved: true, crisis: false, risk_level: 0 };
   if (path === "/clients") return { clients, followups_due: 1 };
   if (path === "/clients/note" || path === "/clients/status") return { ok: true };
@@ -89,7 +96,8 @@ export async function mockApi(path: string, init: RequestInit = {}): Promise<unk
           crisis: true, risk_level: 3, crisis_resources: [
             { name: "Tele-MANAS (free, 24x7, many languages)", phone: "14416", alt: "1-800-891-4416" },
             { name: "Emergency services", phone: "112" }] }
-      : { reply: "That sounds like a lot of pressure with exams so close. When your mind jumps to \"I'll fail everything\", it can help to look at the worst, best and most likely outcomes. Want to try that together, one step at a time?",
+      : { senses: ["anxiety", "overwhelm"], technique: { id: "grounding-54321", title: "5-4-3-2-1 grounding", minutes: 3 },
+          reply: "That sounds like a lot of pressure with exams so close. When your mind jumps to \"I'll fail everything\", it can help to look at the worst, best and most likely outcomes. Want to try that together, one step at a time?",
           crisis: false, risk_level: 0, crisis_resources: [] };
   }
   if (path === "/speak") throw new Error("Voice needs the deployed API");

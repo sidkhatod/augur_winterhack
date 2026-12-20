@@ -20,8 +20,7 @@ Amplify.configure({
 
 const formFields = {
   signUp: {
-    given_name: { label: "First name", placeholder: "What should Augur call you?", order: 1, isRequired: true },
-    email: { order: 2 },
+    email: { order: 1, label: "Email", placeholder: "Your email (never shown to anyone)" },
     password: { order: 3 },
     confirm_password: { order: 4 },
   },
