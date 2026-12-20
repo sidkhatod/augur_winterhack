@@ -43,7 +43,8 @@ export type Consent = {
 };
 export type SessionStatus = { status: "waiting" | "seen" | "scheduled"; requested_at?: string; next_session?: string | null };
 export type Me = { student_id: string; name: string; institution_id: string; consent: Consent | null; roles: string[]; session?: SessionStatus | null;
-  reminder?: { enabled: boolean; time: string } | null; email?: string };
+  reminder?: { enabled: boolean; time: string } | null; email?: string;
+  invite?: { status: string; ts: string; slots: string[]; message: string } | null; plan?: PlanItem[] | null };
 export type Resource = { name: string; phone: string; alt?: string };
 export type ChatReply = { reply: string; crisis: boolean; risk_level: number; crisis_resources: Resource[] };
 export type Message = { role: "user" | "assistant"; text: string; ts?: string; crisis?: boolean; resources?: Resource[] };
@@ -69,6 +70,8 @@ export type Flag = {
   status: string;
   explanations: string[];
   origin?: string;
+  aug_id?: string;
+  protocol?: Record<string, string>;
   created_at: string;
   acknowledged_at?: string;
   score?: { score: number; interval_80: [number, number]; confidence: "low" | "medium" | "high" };
@@ -96,6 +99,7 @@ export type StudentDetail = {
   score_history?: ScorePoint[];
   shared?: { summary: { shared?: string; measured?: string; pattern?: string; next_step?: string }; slot?: string; note?: string; consent_level?: string } | null;
   contact?: string | null;
+  aug_id?: string; consent_level?: string; plan?: PlanItem[]; invite?: { status: string; ts: string; slots: string[]; replied_at?: string } | null;
 };
 
 export type ScorePoint = { date: string; score: number; tier: string };
@@ -106,3 +110,11 @@ export type Client = {
   score_history: ScorePoint[]; score_now?: number | null; score_at_start?: number | null;
 };
 export type Care = { status: string; since?: string; reason?: string; next_session?: string | null; next_followup?: string | null; notes?: CareNote[] };
+
+export type PipelineRow = {
+  student_id: string; aug_id: string; stage: "New" | "Contacted" | "Session booked" | "In care" | "Closed"; consent: "L0" | "L1" | "L2" | "L3" | "Emergency";
+  name?: string | null; tier: string; kind?: string; flag_id?: string; flag_status?: string; source: string; signal: string;
+  created_at?: string; respond_by?: string | null; score?: number | null; trend?: number | null; spark: number[];
+  next_session?: string | null; next_followup?: string | null; sessions: number; plan_done: number; plan_target: number; invite?: string | null;
+};
+export type PlanItem = { id: string; title: string; target: number; done?: number; assigned?: string };

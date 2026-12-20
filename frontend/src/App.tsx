@@ -3,7 +3,7 @@ import { Authenticator, useAuthenticator } from "@aws-amplify/ui-react";
 import { myGroups } from "./api";
 import { MOCK, mockRole } from "./mock";
 import StudentApp from "./student/StudentApp";
-import CounsellorApp from "./counsellor/CounsellorApp";
+import Workspace from "./counsellor/Workspace";
 import { Icon, Logo, Mascot, TwoPeople } from "./ui/kit";
 import { MoodPicker } from "./ui/moods";
 
@@ -18,7 +18,7 @@ function ShellView({ user, signOut }: { user: unknown; signOut: () => void }) {
     myGroups().then(setGroups);
   }, [user]);
   if (groups === null) return <div className="center-screen"><Mascot size={84} /><p className="muted">Loading…</p></div>;
-  return groups.includes("counsellors") ? <CounsellorApp signOut={signOut} /> : <StudentApp signOut={signOut} />;
+  return groups.includes("counsellors") ? <Workspace signOut={signOut} /> : <StudentApp signOut={signOut} />;
 }
 
 function Landing({ children, onStart }: { children: React.ReactNode; onStart?: () => void }) {

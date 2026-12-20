@@ -1,6 +1,6 @@
 // Mock mode (VITE_MOCK=1): the whole UI runs on sample data with no AWS and no login.
 // Used for UI work offline and for screenshots. Never enabled in a real deployment.
-import type { CheckInRow, Client, Flag, Me, RiskScore, StudentDetail } from "./api";
+import type { CheckInRow, Client, Flag, Me, PipelineRow, RiskScore, StudentDetail } from "./api";
 
 export const MOCK = import.meta.env.VITE_MOCK === "1";
 export const mockRole = (): "student" | "counsellor" | "landing" => {
@@ -27,9 +27,9 @@ const AARAV_SCORE: RiskScore = {"model": "bayes-v2", "score": 89.3, "interval_80
 const now = Date.now();
 const iso = (minAgo: number) => new Date(now - minAgo * 60000).toISOString();
 const flags: Flag[] = [
-  { flag_id: "f1", student_id: "demo-riya", student_name: "Riya", kind: "alert", tier: "imminent", level: 3, status: "open",
+  { flag_id: "f1", student_id: "demo-riya", student_name: "Riya", aug_id: "AUG-7719", kind: "alert", tier: "imminent", level: 3, status: "open", protocol: {},
     explanations: ["Ideation with a stated plan and time"], origin: "chat", created_at: iso(3) },
-  { flag_id: "f2", student_id: "demo-aarav", student_name: "Aarav", kind: "trend", tier: "high", status: "open", score: { score: 89.3, interval_80: [69.0, 97.3], confidence: "high" }, 
+  { flag_id: "f2", aug_id: "AUG-4821", student_id: "demo-aarav", student_name: "Aarav", kind: "trend", tier: "high", status: "open", score: { score: 89.3, interval_80: [69.0, 97.3], confidence: "high" }, 
     explanations: AARAV_SCORE.drivers,
     origin: "insights", created_at: iso(300) },
   { flag_id: "f3", student_id: "demo-meera", student_name: "Meera", kind: "trend", tier: "high", status: "open", score: { score: 99.2, interval_80: [98.0, 99.4], confidence: "high" }, 
@@ -43,7 +43,7 @@ const me: Me = { student_id: "demo-riya", name: "Quiet Falcon", institution_id: 
   consent: { companion: true, trend_analysis: true, counsellor_flags: true, counsellor_excerpts: false, model_improvement: false } };
 const detail: StudentDetail = {
   student: { student_id: "demo-aarav", name: "Aarav", consent: me.consent! },
-  series, flags: [flags[1]],
+  series, flags: [flags[1]], aug_id: "AUG-4821", consent_level: "L1", plan: [], invite: null,
   rules: [{ id: "withdrawal_and_poor_sleep", tier: "elevated", explain: flags[1].explanations[0] }],
   reports: null,
   score: AARAV_SCORE,
@@ -60,6 +60,17 @@ const weeks = [21, 14, 7, 0].map((n) => {
 });
 
 let sessionReq = false;
+const iso2 = (minAgo: number) => new Date(Date.now() - minAgo * 60000).toISOString();
+const pr = (o: Partial<PipelineRow> & { student_id: string; aug_id: string; stage: PipelineRow["stage"]; tier: string }): PipelineRow => ({
+  consent: "L1", source: "Augur detection", signal: "", spark: [], sessions: 0, plan_done: 0, plan_target: 0, ...o });
+const pipelineRows: PipelineRow[] = [
+  pr({ student_id: "demo-riya", aug_id: "AUG-7719", stage: "New", tier: "imminent", consent: "Emergency", source: "Crisis signal", kind: "alert", flag_id: "f1", signal: "Ideation with a stated plan and time", created_at: iso2(4), respond_by: iso2(-11) }),
+  pr({ student_id: "demo-aarav", aug_id: "AUG-4821", stage: "New", tier: "high", signal: "Mood this week is lower than their own usual", created_at: iso2(1620), respond_by: iso2(180), score: 89, spark: [40, 48, 55, 61, 70, 78, 85, 89] }),
+  pr({ student_id: "demo-meera", aug_id: "AUG-3307", stage: "New", tier: "high", consent: "L2", signal: "Hopelessness in their writing this week is higher than their own usual", created_at: iso2(1300), respond_by: iso2(-60), score: 99, spark: [30, 32, 40, 60, 80, 95, 99] }),
+  pr({ student_id: "demo-kabir", aug_id: "AUG-5190", stage: "Contacted", tier: "high", signal: "An already-flagged student has stopped checking in", created_at: iso2(900), respond_by: iso2(540), invite: "sent", spark: [50, 52, 58, 56] }),
+  pr({ student_id: "demo-ishita", aug_id: "AUG-6032", name: "Ishita", stage: "In care", tier: "improving", consent: "L3", source: "Crisis signal", sessions: 2, plan_done: 6, plan_target: 9, trend: -12, next_session: new Date().toLocaleDateString("en-CA") + "T16:00", spark: [82, 76, 70, 61, 52, 44, 36, 28] }),
+  pr({ student_id: "demo-rohan", aug_id: "AUG-2210", name: "Rohan", stage: "In care", tier: "improving", consent: "L3", sessions: 1, plan_done: 4, plan_target: 10, trend: -8, next_session: day(-2) + "T11:30", spark: [74, 70, 66, 58, 50, 41, 33] }),
+];
 const hist = (a: number, b: number) => Array.from({ length: 19 }, (_, i) => ({ date: day(18 - i), score: Math.round(a + (b - a) * (i / 18) + 4 * Math.sin(i)), tier: "none" }));
 const clients: Client[] = [
   { student_id: "demo-ishita", name: "Ishita", since: day(18), status: "active", reason: "crisis alert", sessions: 2, next_session: day(-2) + "T16:00",
@@ -84,6 +95,8 @@ export async function mockApi(path: string, init: RequestInit = {}): Promise<unk
     pattern: "Lower than usual: sleep, mood, time with people.", next_step: "A short chat with a counsellor about sleep and how the week has felt." };
   if (path === "/journal") return { saved: true, crisis: false, risk_level: 0 };
   if (path === "/clients") return { clients, followups_due: 1 };
+  if (path === "/pipeline") return { students: pipelineRows };
+  if (path === "/invite" || path === "/clients/plan" || path === "/alerts/step" || path === "/me/invite") return { ok: true, protocol: {} };
   if (path === "/clients/note" || path === "/clients/status") return { ok: true };
   if (path === "/me/consent") return { ...me, consent: { ...me.consent, ...body } };
   if (path.startsWith("/checkins") && method === "GET") return { checkins: series.slice(-14) };

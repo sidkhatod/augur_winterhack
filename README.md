@@ -18,7 +18,16 @@ In our survey of 600+ students at IIT Guwahati, 70.3% of students who felt lonel
   - **Talk to a counsellor:** preview exactly what the counsellor will see, choose what to include, pick a slot, then share and book.
   - **Daily email reminders** via Amazon SES.
   - **More:** guided meditation and breathing with live-generated ambient sound, calm games and an Around-campus feed. Peer Community is designed and shown as coming soon.
-- **A counsellor dashboard**: live alerts pinned on top, a referrals inbox with a split view, "My clients" with progress over time (score history), session notes, next sessions and follow-ups, and campus insights.
+- **A counsellor workspace built from the team's design:**
+  - **Students and consent:** students appear as alias IDs (AUG-4821) with a consent badge. Names unlock only at L3 or in an emergency.
+  - **Today:** a triage view with respond-by timers (15 minutes for crisis, 24 hours for high, 3 days for elevated).
+  - **Live alerts:** a time-stamped 5-step crisis protocol and a response clock.
+  - **Referrals:** a board (New, Contacted, Session booked, In care, Closed) with a funnel.
+  - **Caseload:** cards with trend and homework, plus a capacity bar.
+  - **Student profile:** wellbeing radar, emotions, a check-in heatmap, mood and sleep, plain-language reasons with "not a concern" feedback, a "what you can see" consent card, a care plan and a journey timeline.
+  - **Session workspace:** SOAP notes drafted by Augur, a risk check, and homework that appears in the student's app.
+  - **Invites:** anonymous invites that students answer from their Home screen.
+  - **Planning pages:** Schedule, Cohort insights, Interventions, My impact and the institution Wellness overview, shown with labelled sample data.
 - **Early warning**: each night, a Bayesian engine scores every student 0–100 with an 80% interval and a confidence level. It compares each student with their own baseline, uses journal and chat signals, treats missed check-ins as evidence, and dates when a decline began. Counsellor outcomes refit the weights. On simulated cohorts it catches 2–3× more declines than fixed rules at the same false-alarm rate ([how it works](docs/INSIGHTS.md)).
 - **Counsellor dashboard**: live alerts pinned on top, then patterns by priority, with 3-week charts, the rules that fired, and outcome buttons whose labels become training data. Unacknowledged alerts are re-paged every 15 minutes.
 - **Voice**: dictate check-ins and messages in the browser; replies read aloud by Amazon Polly (Indian English or Hindi).

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import type { CheckInRow } from "../api";
+import { api, post, type CheckInRow, type Me } from "../api";
 import { EVENTS } from "../ui/content";
 import { Icon, NightWindow, greeting, todayKey } from "../ui/kit";
 import { MoodPicker } from "../ui/moods";
@@ -31,6 +31,24 @@ function weekNote(rows: CheckInRow[]) {
 }
 
 
+function InviteCard() {
+  const { me, setMe } = useStudent();
+  const nav = useNavigate();
+  const reply = async (action: "share" | "not_now") => {
+    await post("/me/invite", { action });
+    setMe(await api<Me>("/me"));
+    if (action === "share") nav("/counsellor");
+  };
+  return (
+    <section className="invite-card">
+      <div className="row"><Icon name="heart" size={18} /><div><b>Campus counsellor</b><div className="muted small">via Augur · you are anonymous</div></div></div>
+      <p>{me.invite!.message}</p>
+      <div className="chips">{me.invite!.slots.map((x) => <span key={x} className="chip mini">{x}</span>)}</div>
+      <div className="row"><button className="primary small" onClick={() => reply("share")}>Share a summary</button><button className="ghost small" onClick={() => reply("not_now")}>Not now</button></div>
+    </section>
+  );
+}
+
 export default function Home() {
   const { me, rows, openCheckin } = useStudent();
   const nav = useNavigate();
@@ -49,6 +67,14 @@ export default function Home() {
             <MoodPicker onPick={(m) => openCheckin(m)} size={52} />
           </section>
 
+          {me.invite && <InviteCard />}
+          {me.plan && me.plan.length > 0 && (
+            <section className="plan-card">
+              <div className="eyebrow light">Your plan from your counsellor</div>
+              {me.plan.map((m) => <div key={m.id} className="row"><span className="grow">{m.title}</span><span className="small">{m.done ?? 0} of {m.target} this week</span></div>)}
+              <button className="white small" onClick={() => nav("/explore")}><Icon name="play" size={14} /> Do one now</button>
+            </section>
+          )}
           <section className="idea" style={{ marginTop: 14 }}>
             <div>
               <div className="eyebrow rust">A small idea for {new Date().getHours() >= 17 ? "tonight" : "today"}</div>
