@@ -13,7 +13,7 @@ Augur helps college students in India cope day to day and makes sure the ones wh
 5. **Campus view and privacy:** weekly campus trends shown only for groups of 10 or more students, a flag-to-follow-up funnel, granular consent, and one-click deletion of all of a student's data.
 
 ## Where AWS fits
-Cognito, API Gateway (HTTP API, JWT authorizer, throttling), Lambda (8 functions plus a dependency layer), DynamoDB (encrypted, PITR, TTL), Strands Agents (AWS open source), EventBridge, SNS, Amazon Polly and Amplify Hosting, all defined in one SAM template, deployed with one script.
+Cognito, API Gateway (HTTP API, JWT authorizer, throttling), Lambda (10 functions plus a dependency layer), SSM Parameter Store, DynamoDB (encrypted, PITR, TTL), Strands Agents (AWS open source), EventBridge, SNS, Amazon Polly and Amplify Hosting, all defined in one SAM template, deployed with one script.
 
 **About the model:** our AWS account was blocked from Amazon Bedrock model invocation during the event (every model returned "Operation not allowed"; AWS Support case 179758686700248 is open). To keep building, the language model (`openai/gpt-oss-120b`, an open-weight model) runs through an OpenAI-compatible API: Groq in the live deployment, with Hugging Face Inference Providers also supported. The key sits in SSM Parameter Store as a SecureString. The code supports Bedrock Converse, Guardrails and Knowledge Bases, and switches back with one deployment parameter once access is restored.
 
