@@ -24,7 +24,16 @@ Pop-Location
 Step "Packaging"
 $zip = Join-Path $PSScriptRoot "amplify-dist.zip"
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path "frontend\dist\*" -DestinationPath $zip
+# Not Compress-Archive: on Windows PowerShell 5.1 it writes "assets\x.js" (backslashes), which Amplify
+# serves at the wrong path, so the page loads blank. Build the zip with forward-slash entry names.
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$dist = (Resolve-Path "frontend\dist").Path
+$za = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+Get-ChildItem $dist -Recurse -File | ForEach-Object {
+  $rel = $_.FullName.Substring($dist.Length + 1) -replace '\\', '/'
+  [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $rel) | Out-Null
+}
+$za.Dispose()
 
 function Try-Amplify($r) {
   # Returns the live URL, or $null if Amplify refuses in this region (new accounts have low app quotas).
