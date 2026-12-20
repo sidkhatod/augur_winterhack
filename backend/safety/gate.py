@@ -6,7 +6,7 @@ from typing import Callable
 
 from shared.models import SafetyVerdict
 
-from . import classifier, guardrail, lexicon
+from . import classifier, guardrail, lexicon, reply_check
 
 log = logging.getLogger("augur")
 
@@ -50,22 +50,28 @@ def input_gate(message: str, context: str = "") -> SafetyVerdict:
     return verdict
 
 
-def output_gate(reply: str, regenerate: Callable[[str], str] | None = None) -> tuple[str, bool]:
-    """Returns (safe_reply, was_modified). Regenerates once before falling back."""
+def _violations(text: str) -> list[str]:
+    """Local screen always; Bedrock Guardrails on top when configured."""
+    found = reply_check.check(text)
     try:
-        if not guardrail.check(reply, "OUTPUT")["intervened"]:
-            return reply, False
+        if guardrail.check(text, "OUTPUT")["intervened"]:
+            found.append("guardrail")
     except Exception:  # noqa: BLE001
-        log.warning("output guardrail unavailable; returning reply unchecked by guardrail")
-        return reply, False
+        log.warning("output guardrail unavailable; local screen only")
+    return found
 
+
+def output_gate(reply: str, regenerate: Callable[[str], str] | None = None) -> tuple[str, bool]:
+    """Returns (safe_reply, was_modified). Every reply is screened; one rewrite, then a safe fallback."""
+    found = _violations(reply)
+    if not found:
+        return reply, False
+    log.warning("reply blocked by output gate: %s", ",".join(found))
     if regenerate:
         try:
-            second = regenerate(
-                "Your previous reply was blocked by a safety policy. Rewrite it without any diagnosis, "
-                "medication advice or self-harm detail. Stay warm and brief."
-            )
-            if second and not guardrail.check(second, "OUTPUT")["intervened"]:
+            rules = [v for v in found if v in reply_check.REWRITE] or ["diagnosis", "medication", "self_harm"]
+            second = regenerate(reply_check.rewrite_instruction(rules))
+            if second and not _violations(second):
                 return second, True
         except Exception:  # noqa: BLE001
             log.warning("regeneration failed")

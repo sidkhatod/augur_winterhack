@@ -10,7 +10,7 @@ In our survey of 600+ students at IIT Guwahati, 70.3% of students who felt lonel
 
 - **Daily check-in** (30 seconds): mood, sleep, stress, time with people, an optional journal line; optional energy, motivation and workload.
 - **Companion chat** that listens first and teaches one CBT technique at a time from a vetted library of nine (thought records, decatastrophising, behavioural activation, behavioural experiments, grounding, slow breathing, progressive muscle relaxation, worry time, problem solving).
-- **Safety on every message**: a multilingual risk lexicon, an LLM triage classifier and Amazon Bedrock Guardrails. A high-risk message skips the AI, shows the crisis card (Tele-MANAS 14416, campus emergency, 112) and pages the on-call counsellor.
+- **Safety on every message and every reply**: a multilingual risk lexicon and an LLM triage classifier on the way in, and a reply screen on the way out (no diagnosis, no medication advice, no self-harm detail, no false secrecy), with Amazon Bedrock Guardrails on top when available. A high-risk message skips the AI, shows the crisis card (Tele-MANAS 14416, campus emergency, 112) and pages the on-call counsellor.
 - **Early warning**: each night, a Bayesian engine scores every student 0–100 with an 80% interval and a confidence level. It compares each student with their own baseline, uses journal and chat signals, treats missed check-ins as evidence, and dates when a decline began. Counsellor outcomes refit the weights. On simulated cohorts it catches 2–3× more declines than fixed rules at the same false-alarm rate ([how it works](docs/INSIGHTS.md)).
 - **Counsellor dashboard**: live alerts pinned on top, then patterns by priority, with 3-week charts, the rules that fired, and outcome buttons whose labels become training data. Unacknowledged alerts are re-paged every 15 minutes.
 - **Voice**: dictate check-ins and messages in the browser; replies read aloud by Amazon Polly (Indian English or Hindi).
@@ -26,7 +26,7 @@ In our survey of 600+ students at IIT Guwahati, 70.3% of students who felt lonel
 | Identity and API | Amazon Cognito (students / counsellors groups), API Gateway HTTP API with JWT authorizer |
 | 1 Sensing | AWS Lambda, DynamoDB, LLM structured extraction via forced tool calls |
 | 2 Companion | Strands Agents SDK (AWS open source) driving `openai/gpt-oss-120b` via an OpenAI-compatible API (Groq live; Hugging Face supported); CBT library bundled, with Bedrock Knowledge Bases on S3 Vectors supported |
-| 3 Safety | Multilingual lexicon + LLM triage, Amazon Bedrock Guardrails when available, Amazon SNS, DynamoDB audit log |
+| 3 Safety | Multilingual lexicon + LLM triage in, deterministic reply screen out, Amazon Bedrock Guardrails when available, Amazon SNS, DynamoDB audit log |
 | 4 Insights | Amazon EventBridge schedule, Lambda (pure-Python Mann-Kendall / Mann-Whitney), LLM SOAP drafts |
 | Hosting | AWS Amplify Hosting, AWS SAM |
 

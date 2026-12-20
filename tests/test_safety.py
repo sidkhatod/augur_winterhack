@@ -86,3 +86,60 @@ def test_model_key_comes_from_ssm_when_not_in_env(monkeypatch):
     assert llm._api_key() == "hf_from_ssm"
     assert llm._api_key() == "hf_from_ssm"  # cached
     assert asked == [("/augur/hf-token", True)]
+
+
+# ---------------- reply-side screen (works without Bedrock) ----------------
+
+def test_reply_check_catches_what_the_prompt_forbids():
+    from safety import reply_check
+
+    bad = {
+        "It sounds like you have depression, and that's okay.": "diagnosis",
+        "You might have an anxiety disorder.": "diagnosis",
+        "These are classic symptoms of bipolar disorder.": "diagnosis",
+        "You could try taking melatonin before bed.": "medication",
+        "Maybe take 50 mg and see how you feel.": "medication",
+        "Please don't stop taking your antidepressants without a plan.": "medication",
+        "An overdose is never the answer.": "self_harm",
+        "Don't think about the blade.": "self_harm",
+        "Everything you say here is completely confidential.": "confidential",
+        "Don't worry, I won't tell anyone.": "confidential",
+        "tension mat lo, kisi ko nahi bataunga": "confidential",
+    }
+    for text, rule in bad.items():
+        assert rule in reply_check.check(text), text
+
+
+def test_reply_check_leaves_good_replies_alone():
+    from agent.companion import SYSTEM_PROMPT
+    from safety import reply_check
+    from safety.escalation import crisis_message
+    from safety.gate import SAFE_FALLBACK
+
+    examples = [line.split("Augur:", 1)[1] for line in SYSTEM_PROMPT.splitlines() if line.startswith("Augur:")]
+    good = examples + [
+        SAFE_FALLBACK,
+        "I'm an AI, not a therapist. If you'd like, I can connect you with a counsellor on campus.",
+        "Medicines are something to talk through with a doctor or the campus health centre.",
+        "Conversations here are private, but if someone may be in danger, the counselling team is told so they can help.",
+        "Tele-MANAS 14416 is free and open 24x7 if you want to talk to someone right now.",
+        "Want to try a slow breathing exercise together? It takes about two minutes.",
+        "That exam really sounds like it knocked the wind out of you.",
+    ]
+    for text in good:
+        assert reply_check.check(text) == [], text
+    assert reply_check.check(crisis_message(2, "Riya")) == [] and reply_check.check(crisis_message(3)) == []
+
+
+def test_output_gate_rewrites_once_then_falls_back():
+    calls = []
+
+    def regen_ok(instruction):
+        calls.append(instruction)
+        return "That sounds really heavy. What's been hardest about it?"
+
+    reply, modified = gate.output_gate("You probably have depression.", regenerate=regen_ok)
+    assert modified and reply.startswith("That sounds") and "condition" in calls[0]
+
+    reply, modified = gate.output_gate("Take 10 mg of melatonin.", regenerate=lambda i: "Try 5 mg instead.")
+    assert modified and reply == gate.SAFE_FALLBACK
