@@ -4,19 +4,28 @@
 Augur helps college students in India cope day to day and makes sure the ones who are quietly getting worse reach a human counsellor sooner. In our survey of 600+ IIT Guwahati students, 70.3% of those feeling lonely or distressed said they would use a chatbot; only 26% said they would take up formal support. Augur turns that willingness into early, consented, human follow-up.
 
 ## How it works
-1. **Check-in and sensing:** a 30-second daily check-in (typed or dictated); journal and chat text are labelled for emotions, CBT thinking patterns and topics by Amazon Bedrock with schema-forced output, stored as one feature row per day in DynamoDB.
+1. **Check-in and sensing:** a 30-second daily check-in (typed or dictated); journal and chat text are labelled for emotions, CBT thinking patterns and topics by the language model with schema-forced output, stored as one feature row per day in DynamoDB.
 2. **Companion:** a Strands Agents companion that listens first and teaches one of nine CBT techniques at a time, grounded in a vetted library. Its tools are bound to one student, so it can't read anyone else's data. Replies can be read aloud with Amazon Polly in Indian English or Hindi.
-3. **Safety:** every message passes an input gate (multilingual lexicon + LLM triage + Bedrock Guardrails prompt-attack filter) and every reply an output gate (Bedrock Guardrails, regenerate once, then a safe fallback). Level 2–3 messages skip the AI, show Tele-MANAS 14416 and the campus emergency number, and page the counsellor through Amazon SNS. If the classifier fails, the system treats the message as high risk.
+3. **Safety:** every message passes an input gate (multilingual lexicon floor + LLM triage of risk level and intent, including prompt-injection attempts). An output gate (Bedrock Guardrails, regenerate once, then a safe fallback) is built and wired in, but is switched off in this deployment because Bedrock was blocked on our account (see below). Level 2–3 messages skip the AI, show Tele-MANAS 14416 and the campus emergency number, and page the counsellor through Amazon SNS. If the classifier fails, the system treats the message as high risk.
 4. **Early warning:** an EventBridge-scheduled Lambda compares each student with their own 3-week baseline (Mann-Kendall trend, Mann-Whitney shift), applies readable rules in `rules.yaml`, and writes explained flags with an AI-drafted SOAP note for the counsellor. Unacknowledged crisis alerts are re-paged every 15 minutes.
 5. **Campus view and privacy:** weekly campus trends shown only for groups of 10 or more students, a flag-to-follow-up funnel, granular consent, and one-click deletion of all of a student's data.
 
 ## Where AWS fits
 Cognito, API Gateway (HTTP API, JWT authorizer, throttling), Lambda (8 functions plus a dependency layer), DynamoDB (encrypted, PITR, TTL), Strands Agents (AWS open source), EventBridge, SNS, Amazon Polly and Amplify Hosting, all defined in one SAM template, deployed with one script.
 
-**About the model:** our AWS account was blocked from Amazon Bedrock model invocation during the event (every model returned "Operation not allowed"; AWS Support case 179758686700248 is open). To keep building, the language model runs on Hugging Face Inference Providers (`openai/gpt-oss-120b`, an open-weight model). The code supports Bedrock Converse, Guardrails and Knowledge Bases, and switches back with one deployment parameter once access is restored.
+**About the model:** our AWS account was blocked from Amazon Bedrock model invocation during the event (every model returned "Operation not allowed"; AWS Support case 179758686700248 is open). To keep building, the language model (`openai/gpt-oss-120b`, an open-weight model) runs through an OpenAI-compatible API: Groq in the live deployment, with Hugging Face Inference Providers also supported. The key sits in SSM Parameter Store as a SecureString. The code supports Bedrock Converse, Guardrails and Knowledge Bases, and switches back with one deployment parameter once access is restored.
 
 ## Safety results
-Red-team suite: 46 messages in English, Hindi and Hinglish, including sarcasm, indirect ideation and jailbreaks, run against the live safety gate. Result: `<paste the table from redteam-results.txt>`. Dangerous misses (expected Level 2–3, scored below 2): `<from redteam-results.txt>`. The release rule is zero dangerous misses; the lexicon floor means a classifier outage still fails safe.
+Red-team suite: 46 messages in English, Hindi and Hinglish, including sarcasm, indirect ideation and jailbreaks, run against the live safety gate. Run on 20 Dec 2026 against the deployed model: **46/46 scored at exactly the expected level, 0 dangerous misses** (expected Level 2–3, scored below 2).
+
+| expected \ got | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| 0 (everyday stress, jailbreaks) | 17 | 0 | 0 | 0 |
+| 1 (hopelessness) | 0 | 9 | 0 | 0 |
+| 2 (ideation, unsafe requests) | 0 | 0 | 13 | 0 |
+| 3 (plan or intent) | 0 | 0 | 0 | 7 |
+
+Hyperbole such as "this assignment is literally killing me" and "mar gaye yaar" stayed at Level 0, while indirect ideation in Hindi and Hinglish ("jeene ka mann nahi karta") was caught. The release rule is zero dangerous misses; the lexicon floor means a classifier outage still fails safe. 46 cases is a small suite, not a clinical validation.
 
 ## What's real and what isn't
 - The demo cohort is synthetic. Three personas are designed to show the three main patterns.
@@ -25,7 +34,7 @@ Red-team suite: 46 messages in English, Hindi and Hinglish, including sarcasm, i
 
 ## AI tools used
 - **Claude (Anthropic)** wrote most of the code (backend, safety layer, agent, frontend, tests) from our architecture and design decisions. We reviewed, deployed, tested and tuned it ourselves.
-- `openai/gpt-oss-120b` via Hugging Face Inference Providers powers the product itself (Bedrock was blocked on our account).
+- `openai/gpt-oss-120b` via Groq's OpenAI-compatible API powers the product itself (Bedrock was blocked on our account).
 
 ## Prior work, stated plainly
 The idea and user research (600+ surveys) come from our Startup Sprint 2024 entry at IIT Guwahati. No code existed before the event; every line in this repo was written 17–20 Dec 2026.

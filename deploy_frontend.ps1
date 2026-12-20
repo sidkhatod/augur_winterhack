@@ -26,41 +26,78 @@ $zip = Join-Path $PSScriptRoot "amplify-dist.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive -Path "frontend\dist\*" -DestinationPath $zip
 
-Step "Amplify app"
-$appId = aws amplify list-apps --region $Region --query "apps[?name=='$AppName'].appId | [0]" --output text; Check "list-apps"
+function Try-Amplify($r) {
+  # Returns the live URL, or $null if Amplify refuses in this region (new accounts have low app quotas).
+  $ErrorActionPreference = "Continue"
+  Step "Amplify Hosting in $r"
+  $appId = aws amplify list-apps --region $r --query "apps[?name=='$AppName'].appId | [0]" --output text 2>$null
+  if ($LASTEXITCODE -ne 0) { return $null }
+  if (-not $appId -or $appId -eq "None") {
+    $appId = aws amplify create-app --region $r --name $AppName --platform WEB --custom-rules $rulesUri --query "app.appId" --output text 2>&1
+    if ($LASTEXITCODE -ne 0) { Write-Host "  Amplify refused in ${r}: $appId" -ForegroundColor Yellow; return $null }
+    Write-Host "  created app $appId"
+  } else {
+    aws amplify update-app --region $r --app-id $appId --custom-rules $rulesUri | Out-Null
+  }
+  aws amplify get-branch --region $r --app-id $appId --branch-name $Branch 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    aws amplify create-branch --region $r --app-id $appId --branch-name $Branch | Out-Null
+    if ($LASTEXITCODE -ne 0) { return $null }
+  }
+  $dep = aws amplify create-deployment --region $r --app-id $appId --branch-name $Branch --output json | ConvertFrom-Json
+  if ($LASTEXITCODE -ne 0) { return $null }
+  Invoke-WebRequest -Uri $dep.zipUploadUrl -Method Put -InFile $zip -ContentType "application/zip" -UseBasicParsing | Out-Null
+  aws amplify start-deployment --region $r --app-id $appId --branch-name $Branch --job-id $dep.jobId | Out-Null
+  if ($LASTEXITCODE -ne 0) { return $null }
+  for ($i = 0; $i -lt 60; $i++) {
+    Start-Sleep -Seconds 5
+    $status = aws amplify get-job --region $r --app-id $appId --branch-name $Branch --job-id $dep.jobId --query "job.summary.status" --output text
+    if ($status -in @("SUCCEED", "FAILED", "CANCELLED")) { break }
+  }
+  if ($status -ne "SUCCEED") { Write-Host "  Amplify deployment status: $status" -ForegroundColor Yellow; return $null }
+  return "https://$Branch.$appId.amplifyapp.com"
+}
+
+function Try-S3Website($r) {
+  # Fallback: S3 static website hosting (plain http; the voice dictation button needs https, everything else works).
+  $ErrorActionPreference = "Continue"
+  Step "Falling back to S3 static website hosting in $r"
+  $acct = aws sts get-caller-identity --query Account --output text
+  $bucket = "augur-web-$acct"
+  aws s3api head-bucket --bucket $bucket 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    aws s3api create-bucket --bucket $bucket --region $r --create-bucket-configuration "LocationConstraint=$r" | Out-Null
+    if ($LASTEXITCODE -ne 0) { return $null }
+  }
+  aws s3api put-public-access-block --bucket $bucket --public-access-block-configuration "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=false,RestrictPublicBuckets=false" | Out-Null
+  if ($LASTEXITCODE -ne 0) { return $null }
+  $policy = '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::' + $bucket + '/*"}]}'
+  $policyFile = Join-Path $PSScriptRoot "s3-policy.json"
+  [System.IO.File]::WriteAllText($policyFile, $policy)
+  aws s3api put-bucket-policy --bucket $bucket --policy ("file://" + ($policyFile -replace '\\', '/')) | Out-Null
+  $ok = ($LASTEXITCODE -eq 0)
+  Remove-Item $policyFile -ErrorAction SilentlyContinue
+  if (-not $ok) { return $null }
+  aws s3 website "s3://$bucket" --index-document index.html --error-document index.html | Out-Null
+  aws s3 sync frontend\dist "s3://$bucket" --delete --only-show-errors | Out-Null
+  if ($LASTEXITCODE -ne 0) { return $null }
+  return "http://$bucket.s3-website.$r.amazonaws.com"
+}
+
 $rules = '[{"source":"</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|mp3)$)([^.]+$)/>","target":"/index.html","status":"200"}]'
 $rulesFile = Join-Path $PSScriptRoot "amplify-rules.json"
 [System.IO.File]::WriteAllText($rulesFile, $rules)
 $rulesUri = "file://" + ($rulesFile -replace '\\', '/')
-if (-not $appId -or $appId -eq "None") {
-  $appId = aws amplify create-app --region $Region --name $AppName --platform WEB --custom-rules $rulesUri --query "app.appId" --output text
-  Check "create-app"
-  Write-Host "created app $appId"
-} else {
-  aws amplify update-app --region $Region --app-id $appId --custom-rules $rulesUri | Out-Null; Check "update-app"
+
+$url = $null
+foreach ($r in (@($Region, "us-east-1", "ap-southeast-1", "eu-west-1") | Select-Object -Unique)) {
+  $url = @(Try-Amplify $r)[-1]
+  if ($url) { break }
 }
-$ErrorActionPreference = "Continue"
-aws amplify get-branch --region $Region --app-id $appId --branch-name $Branch 2>$null | Out-Null
-$hasBranch = ($LASTEXITCODE -eq 0)
+if (-not $url) { $url = @(Try-S3Website $Region)[-1] }
 $ErrorActionPreference = "Stop"
-if (-not $hasBranch) {
-  aws amplify create-branch --region $Region --app-id $appId --branch-name $Branch | Out-Null; Check "create-branch"
-}
-
-Step "Uploading"
-$dep = aws amplify create-deployment --region $Region --app-id $appId --branch-name $Branch --output json | ConvertFrom-Json; Check "create-deployment"
-Invoke-WebRequest -Uri $dep.zipUploadUrl -Method Put -InFile $zip -ContentType "application/zip" -UseBasicParsing | Out-Null
-aws amplify start-deployment --region $Region --app-id $appId --branch-name $Branch --job-id $dep.jobId | Out-Null; Check "start-deployment"
-
-Step "Waiting for Amplify"
-for ($i = 0; $i -lt 60; $i++) {
-  Start-Sleep -Seconds 5
-  $status = aws amplify get-job --region $Region --app-id $appId --branch-name $Branch --job-id $dep.jobId --query "job.summary.status" --output text
-  if ($status -in @("SUCCEED", "FAILED", "CANCELLED")) { break }
-}
-if ($status -ne "SUCCEED") { Write-Host "Amplify deployment status: $status" -ForegroundColor Red; exit 1 }
 Remove-Item $zip, $rulesFile -ErrorAction SilentlyContinue
+if (-not $url) { Write-Host "Could not publish the frontend. Paste the output above to Claude. (Local fallback: cd frontend; npm run dev)" -ForegroundColor Red; exit 1 }
 
-$url = "https://$Branch.$appId.amplifyapp.com"
 $url | Set-Content -Encoding ascii frontend-url.txt
 Write-Host "`nLive at: $url" -ForegroundColor Green
