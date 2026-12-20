@@ -34,6 +34,10 @@ class ShareRequest(BaseModel):
     alias_only: bool = True
 
 
+class InviteReply(BaseModel):
+    action: str = Field(pattern=r"^(share|not_now)$")
+
+
 class ExerciseLog(BaseModel):
     technique: str = Field(min_length=1, max_length=60)
     completed: bool = True
@@ -76,6 +80,15 @@ def _summary(student: dict) -> dict:
             "A short chat with a counsellor about what's been weighing on you.")
     return {"enough_data": True, "shared": shared, "measured": "; ".join(measured) + ".", "pattern": pattern,
             "next_step": step, "days": len(rows)}
+
+
+def _my_plan(student: dict) -> list[dict] | None:
+    care = student.get("care") or {}
+    if care.get("status") != "active" or not care.get("plan"):
+        return None
+    from counsellor.handler import _plan_progress
+
+    return _plan_progress(student, care["plan"])
 
 
 def _session_status(student: dict) -> dict | None:
@@ -140,7 +153,17 @@ def lambda_handler(event, context):
         body = parse(event, ExerciseLog)
         detail = body.model_dump()
         db.audit("exercise", sid, sid, detail)
-        db.update_student(sid, last_exercise={**detail, "date": db.today_ist()})
+        log = ((student.get("exercise_log") or []) + [{"technique": detail["technique"], "date": db.today_ist()}])[-60:]
+        db.update_student(sid, last_exercise={**detail, "date": db.today_ist()}, exercise_log=log)
+        return respond(200, {"ok": True})
+
+    if route == "POST /me/invite":
+        body = parse(event, InviteReply)
+        inv = student.get("invite") or {}
+        if inv:
+            db.update_student(sid, invite={**inv, "status": "not_now" if body.action == "not_now" else "accepted",
+                                           "replied_at": db.now_iso()})
+            db.audit("invite_reply", sid, sid, {"action": body.action})
         return respond(200, {"ok": True})
 
     if route == "PUT /me/consent":
@@ -158,5 +181,7 @@ def lambda_handler(event, context):
         "roles": sorted(groups(event)),
         "session": _session_status(student),
         "reminder": student.get("reminder"),
+        "invite": student.get("invite") if (student.get("invite") or {}).get("status") == "sent" else None,
+        "plan": _my_plan(student),
         "email": student.get("reminder_email") or claims(event).get("email") or student.get("email", ""),
     })

@@ -126,5 +126,13 @@ def generate(today: date, seed: int = 7) -> dict:
                          "notes": [{"ts": (today - timedelta(days=16 - 6 * i)).isoformat() + "T10:00:00+05:30", "by": "demo",
                                     "kind": k, "text": t} for i, (k, t) in enumerate(notes)]}
             s["score_history"] = history(82, 28) if s["name"] == "Ishita" else history(74, 33)
+            s["care"]["identified"] = True  # booked a session and chose to share who they are (L3)
+            s["care"]["plan"] = ([{"id": "slow-breathing", "title": "Slow breathing", "target": 7, "assigned": today.isoformat()},
+                                  {"id": "behavioural-experiment", "title": "Behavioural experiment", "target": 2, "assigned": today.isoformat()}]
+                                 if s["name"] == "Ishita" else
+                                 [{"id": "behavioural-activation", "title": "Behavioural activation", "target": 3, "assigned": today.isoformat()},
+                                  {"id": "wind-down", "title": "Sleep wind-down", "target": 7, "assigned": today.isoformat()}])
+            s["exercise_log"] = [{"technique": ("Slow breathing" if s["name"] == "Ishita" else "Sleep wind-down"),
+                                  "date": (today - timedelta(days=d)).isoformat()} for d in range(6)]
 
     return {"institution_id": INSTITUTION, "students": students, "checkins": rows, "flags": flags}

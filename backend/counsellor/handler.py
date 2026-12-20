@@ -34,10 +34,29 @@ class FlagOutcome(OutcomeUpdate):
     flag_id: str
 
 
+class AlertStep(BaseModel):
+    flag_id: str
+    step: int = Field(ge=1, le=5)
+    done: bool = True
+
+
+class Invite(BaseModel):
+    student_id: str
+    message: str = Field(default="", max_length=600)
+    slots: list[str] = Field(default_factory=list, max_length=5)
+
+
+class Plan(BaseModel):
+    student_id: str
+    modules: list[dict] = Field(default_factory=list, max_length=8)
+
+
 class ClientNote(BaseModel):
     student_id: str
     text: str = Field(default="", max_length=2000)
     kind: Literal["note", "session"] = "note"
+    soap: dict | None = None
+    risk: dict | None = None
     next_session: str | None = Field(default=None, max_length=40)    # ISO date/time
     next_followup: str | None = Field(default=None, max_length=10)   # ISO date
 
@@ -69,6 +88,106 @@ def _client_summary(s: dict) -> dict:
             "score_at_start": next((h["score"] for h in hist if h["date"] >= (care.get("since") or "")), None)}
 
 
+SLA_MIN = {"imminent": 15, "high": 24 * 60, "elevated": 3 * 24 * 60, "watch": 7 * 24 * 60}  # respond within
+
+
+def aug_id(student_id: str) -> str:
+    """Stable pseudonymous ID shown to counsellors: AUG-4821."""
+    import hashlib
+
+    return f"AUG-{int(hashlib.sha1(student_id.encode()).hexdigest()[:8], 16) % 9000 + 1000}"
+
+
+def consent_level(student: dict, flags: list[dict]) -> str:
+    """The consent ladder: what this counsellor may see for this student right now."""
+    mine = [f for f in flags if f.get("student_id") == student.get("student_id")]
+    if any(f.get("kind") == "alert" and f.get("status") in ACTIVE for f in mine):
+        return "Emergency"
+    care = student.get("care") or {}
+    if any(f.get("identity_shared") for f in mine) or care.get("identified"):
+        return "L3"
+    if any(f.get("shared_summary") for f in mine):
+        return "L2"
+    if (student.get("consent") or {}).get("counsellor_flags", True):
+        return "L1"
+    return "L0"
+
+
+def _stage(student: dict, mine: list[dict]) -> str:
+    care = student.get("care") or {}
+    if care.get("status") == "active":
+        return "In care"
+    if care.get("next_session") or any(f.get("requested_slot") for f in mine if f.get("status") in ACTIVE):
+        return "Session booked"
+    if (student.get("invite") or {}).get("status") in ("sent", "not_now") or any(f.get("status") == "acknowledged" for f in mine):
+        return "Contacted"
+    if any(f.get("status") == "open" for f in mine):
+        return "New"
+    if care.get("status") == "closed" or any(f.get("status") == "closed" for f in mine):
+        return "Closed"
+    return ""
+
+
+SOURCE = {"insights": "Augur detection", "chat": "Crisis signal", "checkin": "Crisis signal", "journal": "Crisis signal",
+          "app": "Self-referral", "app-invite": "Self-referral"}
+
+
+def pipeline(inst: str) -> list[dict]:
+    from datetime import datetime, timedelta
+
+    flags = db.list_flags(inst)
+    out = []
+    for st in db.students_in_institution(inst):
+        mine = sorted([f for f in flags if f.get("student_id") == st["student_id"]], key=lambda f: f.get("created_at", ""))
+        stage = _stage(st, mine)
+        if not stage:
+            continue
+        active = [f for f in mine if f.get("status") in ACTIVE] or mine[-1:]
+        top = max(active, key=lambda f: rank(f.get("tier"))) if active else {}
+        level = consent_level(st, flags)
+        hist = st.get("score_history") or []
+        trend = round(hist[-1]["score"] - hist[-8]["score"], 1) if len(hist) >= 8 else None
+        due = None
+        if top.get("created_at") and stage in ("New", "Contacted"):
+            created = datetime.fromisoformat(top["created_at"].replace("Z", "+00:00"))
+            due = (created + timedelta(minutes=SLA_MIN.get(top.get("tier"), 3 * 24 * 60))).isoformat()
+        care = st.get("care") or {}
+        plan = care.get("plan") or []
+        out.append({
+            "student_id": st["student_id"], "aug_id": aug_id(st["student_id"]), "stage": stage, "consent": level,
+            "name": st.get("name") if level in ("L3", "Emergency") else None,
+            "tier": "improving" if stage == "In care" and trend is not None and trend < -5 else (top.get("tier") or "watch"),
+            "kind": top.get("kind"), "flag_id": top.get("flag_id"), "flag_status": top.get("status"),
+            "source": SOURCE.get(top.get("origin", ""), "Augur detection"),
+            "signal": (top.get("explanations") or [""])[0].split(" (")[0],
+            "created_at": top.get("created_at"), "respond_by": due,
+            "score": (top.get("score") or {}).get("score") if top.get("score") else (hist[-1]["score"] if hist else None),
+            "trend": trend, "spark": [h["score"] for h in hist[-14:]],
+            "next_session": care.get("next_session"), "next_followup": care.get("next_followup"),
+            "sessions": len([n for n in care.get("notes", []) if n.get("kind") == "session"]),
+            "plan_done": sum(m.get("done", 0) for m in _plan_progress(st, plan)), "plan_target": sum(m.get("target", 0) for m in plan),
+            "invite": (st.get("invite") or {}).get("status"),
+            "last_checkin_days": None,
+        })
+    order = {"imminent": 0, "high": 1, "elevated": 2, "watch": 3, "improving": 4}
+    out.sort(key=lambda x: (order.get(x["tier"], 5), x.get("respond_by") or "9999"))
+    return out
+
+
+def _plan_progress(student: dict, plan: list[dict]) -> list[dict]:
+    """Homework done in the last 7 days, matched from the student's own exercise log."""
+    from datetime import date, timedelta
+
+    since = (date.fromisoformat(db.today_ist()) - timedelta(days=6)).isoformat()
+    log = [e for e in (student.get("exercise_log") or []) if e.get("date", "") >= since]
+    out = []
+    for m in plan:
+        key = m.get("title", "").lower().split()[0] if m.get("title") else ""
+        done = len([e for e in log if key and key in e.get("technique", "").lower()])
+        out.append({**m, "done": min(done, m.get("target", 7))})
+    return out
+
+
 def _queue_rank(f: dict) -> tuple:
     is_open_alert = f.get("kind") == "alert" and f.get("status") == "open"
     return (0 if is_open_alert else 1, -rank(f.get("tier")), -((f.get("score") or {}).get("score") or 0))
@@ -80,6 +199,8 @@ def _summary(f: dict) -> dict:
                                  "evaluated_on")}
     if f.get("score"):
         out["score"] = {k: f["score"].get(k) for k in ("score", "interval_80", "confidence")}
+    out["aug_id"] = aug_id(f.get("student_id", ""))
+    out["protocol"] = f.get("protocol") or {}
     return out
 
 
@@ -103,6 +224,50 @@ def lambda_handler(event, context):
         flags.sort(key=_queue_rank)  # ...within: open alerts, then by tier (stable sort)
         return respond(200, {"flags": [_summary(f) for f in flags]})
 
+    if route == "GET /pipeline":
+        return respond(200, {"students": pipeline(inst)})
+
+    if route == "POST /alerts/step":
+        body = parse(event, AlertStep)
+        f = _find_flag(inst, body.flag_id)
+        proto = dict(f.get("protocol") or {})
+        if body.done:
+            proto[str(body.step)] = db.now_iso()
+        else:
+            proto.pop(str(body.step), None)
+        db.update_flag(inst, f["flag_id"], protocol=proto)
+        db.audit("crisis_protocol_step", me, f["student_id"], {"flag_id": f["flag_id"], "step": body.step, "done": body.done})
+        return respond(200, {"ok": True, "protocol": proto})
+
+    if route == "POST /invite":
+        body = parse(event, Invite)
+        st = db.get_student(body.student_id)
+        if not st or st.get("institution_id") != inst:
+            raise HttpError(404, "student not found")
+        invite = {"status": "sent", "ts": db.now_iso(), "by": me, "slots": body.slots,
+                  "message": body.message or ("Hi, I'm one of the counsellors on campus. Augur mentioned the last few weeks "
+                                              "have been rough. No pressure at all. If you'd like to talk, here are some times. "
+                                              "You can stay anonymous.")}
+        db.update_student(body.student_id, invite=invite)
+        for f in db.list_flags(inst):
+            if f.get("student_id") == body.student_id and f.get("status") == "open":
+                db.update_flag(inst, f["flag_id"], status="acknowledged", acknowledged_by=me, acknowledged_at=db.now_iso())
+        db.audit("invite_sent", me, body.student_id, {"slots": len(body.slots)})
+        return respond(200, {"ok": True})
+
+    if route == "POST /clients/plan":
+        body = parse(event, Plan)
+        st = db.get_student(body.student_id)
+        if not st or st.get("institution_id") != inst:
+            raise HttpError(404, "student not found")
+        _start_care(body.student_id, me, "added by counsellor")
+        st = db.get_student(body.student_id) or st
+        plan = [{"id": str(m.get("id", ""))[:40], "title": str(m.get("title", ""))[:60], "target": int(m.get("target", 7)),
+                 "assigned": db.today_ist()} for m in body.modules]
+        db.update_student(body.student_id, care={**(st.get("care") or {}), "plan": plan})
+        db.audit("care_plan", me, body.student_id, {"modules": len(plan)})
+        return respond(200, {"ok": True, "plan": plan})
+
     if route == "GET /clients":
         clients = [_client_summary(s) for s in db.students_in_institution(inst)
                    if (s.get("care") or {}).get("status") == "active"]
@@ -122,7 +287,8 @@ def lambda_handler(event, context):
         notes = care.get("notes", [])
         if body.text.strip():
             notes = (notes + [{"ts": db.now_iso(), "by": me, "text": body.text.strip(),
-                               "kind": body.kind}])[-100:]
+                               "kind": body.kind, **({"soap": body.soap} if body.soap else {}),
+                               **({"risk": body.risk} if body.risk else {})}])[-100:]
         care = {**care, "notes": notes}
         if body.next_session is not None:
             care["next_session"] = body.next_session or None
@@ -188,6 +354,11 @@ def lambda_handler(event, context):
             # identity only if the student chose to share it, or during a live crisis alert
             "contact": student.get("email") if (has_alert or any(f.get("identity_shared") for f in flags)) else None,
             "score_history": (student.get("score_history") or [])[-60:],
+            "aug_id": aug_id(sid),
+            "consent_level": consent_level(student, db.list_flags(inst)),
+            "plan": _plan_progress(student, (student.get("care") or {}).get("plan") or []),
+            "invite": student.get("invite"),
+            "audit_timeline": [],
         })
 
     if route == "POST /flags/ack":
@@ -205,7 +376,7 @@ def lambda_handler(event, context):
                        outcome_note=body.note or "", outcome_by=me, closed_at=db.now_iso())
         # These labels are the training data the Phase 3 learned models need.
         db.audit("flag_outcome", me, f["student_id"], json.loads(body.model_dump_json()))
-        if body.outcome == "confirmed" or f.get("kind") == "request":
+        if body.outcome in ("confirmed", "safe_plan", "emergency_services", "hospital", "warden_checked") or f.get("kind") == "request":
             _start_care(f["student_id"], me, "referred by Augur" if f.get("kind") == "trend" else
                         ("crisis alert" if f.get("kind") == "alert" else "student asked"))
         return respond(200, {"ok": True})

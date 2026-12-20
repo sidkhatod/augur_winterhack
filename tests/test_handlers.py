@@ -239,3 +239,39 @@ def test_v2_student_routes_alias_chips_summary_reminder(tables, monkeypatch):
     st = db.get_student("stu-v2")
     assert due(st, datetime(2030, 1, 1, 21, 40, tzinfo=IST)) is True     # no check-in that day
     assert due(st, datetime(2030, 1, 1, 20, 40, tzinfo=IST)) is False    # wrong time
+
+
+def test_counsellor_workspace_pipeline_invite_plan_and_protocol(tables):
+    from counsellor import handler as counsellor
+    from shared import db
+    from student import handler as student
+
+    def c(route, body=None):
+        return json.loads(counsellor.lambda_handler(api_event(route, sub="c-1", groups="counsellors", body=body), None)["body"])
+
+    student.lambda_handler(api_event("GET /me", sub="stu-w"), None)
+    flag = db.put_flag("demo-campus", {"student_id": "stu-w", "student_name": "Secret Name", "kind": "trend", "tier": "high",
+                                       "explanations": ["Mood this week is lower than their own usual (3.0 vs 6.0)"], "origin": "insights"})
+    rows = c("GET /pipeline")["students"]
+    row = next(r for r in rows if r["student_id"] == "stu-w")
+    assert row["stage"] == "New" and row["aug_id"].startswith("AUG-") and row["name"] is None and row["respond_by"]
+    assert row["signal"] == "Mood this week is lower than their own usual"
+
+    c("POST /invite", {"student_id": "stu-w", "slots": ["Sat 11:00", "Sun 4:00"]})
+    me = json.loads(student.lambda_handler(api_event("GET /me", sub="stu-w"), None)["body"])
+    assert me["invite"]["slots"] == ["Sat 11:00", "Sun 4:00"]
+    assert next(r for r in c("GET /pipeline")["students"] if r["student_id"] == "stu-w")["stage"] == "Contacted"
+    student.lambda_handler(api_event("POST /me/invite", sub="stu-w", body={"action": "not_now"}), None)
+    assert json.loads(student.lambda_handler(api_event("GET /me", sub="stu-w"), None)["body"])["invite"] is None
+
+    c("POST /clients/plan", {"student_id": "stu-w", "modules": [{"id": "slow-breathing", "title": "Slow breathing", "target": 7}]})
+    student.lambda_handler(api_event("POST /me/exercise", sub="stu-w", body={"technique": "Slow breathing"}), None)
+    me = json.loads(student.lambda_handler(api_event("GET /me", sub="stu-w"), None)["body"])
+    assert me["plan"][0]["done"] == 1
+
+    alert = db.put_flag("demo-campus", {"student_id": "stu-w", "kind": "alert", "tier": "imminent", "explanations": ["x"], "origin": "chat"})
+    r = c("POST /alerts/step", {"flag_id": alert["flag_id"], "step": 1})
+    assert "1" in r["protocol"]
+    assert next(r for r in c("GET /pipeline")["students"] if r["student_id"] == "stu-w")["consent"] == "Emergency"
+    c("POST /flags/outcome", {"flag_id": alert["flag_id"], "outcome": "safe_plan"})
+    assert flag["flag_id"]

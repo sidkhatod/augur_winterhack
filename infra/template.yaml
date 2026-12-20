@@ -276,6 +276,7 @@ Resources:
         Alias: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/alias, Method: PUT } }
         Reminder: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/reminder, Method: PUT } }
         ReminderTest: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/reminder/test, Method: POST } }
+        InviteReply: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /me/invite, Method: POST } }
 
   CheckInFunction:
     Type: AWS::Serverless::Function
@@ -465,6 +466,10 @@ Resources:
         Clients: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /clients, Method: GET } }
         ClientNote: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /clients/note, Method: POST } }
         ClientStatus: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /clients/status, Method: POST } }
+        Pipeline: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /pipeline, Method: GET } }
+        AlertStep: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /alerts/step, Method: POST } }
+        Invite: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /invite, Method: POST } }
+        ClientPlan: { Type: HttpApi, Properties: { ApiId: !Ref Api, Path: /clients/plan, Method: POST } }
 
 Outputs:
   ApiUrl:

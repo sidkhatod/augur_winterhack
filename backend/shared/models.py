@@ -80,5 +80,7 @@ class ConsentUpdate(BaseModel):
 
 
 class OutcomeUpdate(BaseModel):
-    outcome: Literal["confirmed", "not_a_concern", "already_in_care"]
+    outcome: Literal["confirmed", "not_a_concern", "already_in_care",
+                     # crisis alert outcomes (close the alert)
+                     "safe_plan", "emergency_services", "hospital", "warden_checked"]
     note: str | None = Field(default=None, max_length=1000)
