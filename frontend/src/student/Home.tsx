@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import type { CheckInRow } from "../api";
 import { EVENTS } from "../ui/content";
-import { Icon, greeting } from "../ui/kit";
+import { Icon, NightWindow, PlantPot, greeting, todayKey } from "../ui/kit";
 import { MoodPicker } from "../ui/moods";
 import { useStudent } from "./StudentApp";
 
@@ -19,10 +19,40 @@ function forYou(rows: CheckInRow[]) {
   return { text: "A two-minute breathing break can reset a busy day.", cta: "Breathe for 2 minutes", to: "/explore/deep-calm", icon: "wind" };
 }
 
+const daysAgo = (d: string) => Math.round((new Date(todayKey() + "T00:00:00").getTime() - new Date(d + "T00:00:00").getTime()) / 864e5);
+const idxOf = (rs: CheckInRow[]) => rs.length ? Math.round(100 * rs.reduce((a, r) =>
+  a + 0.6 * (((r.mood ?? 6) - 1) / 9) + 0.25 * Math.min((r.sleep_hours ?? 7) / 8, 1) + 0.15 * ((r.social_contact ?? 1) / 3), 0) / rs.length) : NaN;
+
+function streakOf(rows: CheckInRow[]) {
+  const have = new Set(rows.map((r) => r.date));
+  let n = 0;
+  const d = new Date();
+  if (!have.has(d.toLocaleDateString("en-CA"))) d.setDate(d.getDate() - 1);
+  while (have.has(d.toLocaleDateString("en-CA"))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+function weekNote(rows: CheckInRow[]) {
+  const wk = rows.filter((r) => daysAgo(r.date) < 7);
+  if (!wk.length) return "A fresh week. One small check-in a day is enough for Augur to start noticing what helps you.";
+  const best = [...wk].sort((a, b) => (b.mood ?? 0) - (a.mood ?? 0))[0];
+  const day = new Date(best.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long" });
+  return `You checked in ${wk.length} day${wk.length > 1 ? "s" : ""} out of 7, and ${day} was your brightest day this week. Be gentle with yourself. You are doing better than you think.`;
+}
+
+function Spark({ rows }: { rows: CheckInRow[] }) {
+  const pts = rows.slice(-12).map((r) => r.mood ?? 6);
+  if (pts.length < 2) return null;
+  const d = pts.map((v, i) => `${i === 0 ? "M" : "L"} ${(i / (pts.length - 1)) * 110} ${30 - ((v - 1) / 9) * 26}`).join(" ");
+  return <svg viewBox="0 0 110 32" className="mini-spark"><path d={d} fill="none" stroke="#4b55d1" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
 export default function Home() {
   const { me, rows, openCheckin } = useStudent();
   const nav = useNavigate();
   const tip = forYou(rows);
+  const idx = idxOf(rows.filter((r) => daysAgo(r.date) < 7));
+  const prevIdx = idxOf(rows.filter((r) => daysAgo(r.date) >= 7 && daysAgo(r.date) < 14));
   return (
     <div className="page v2home">
       <header className="v2-top">
@@ -37,17 +67,39 @@ export default function Home() {
             <MoodPicker onPick={(m) => openCheckin(m)} size={52} />
           </section>
 
-          <section className="foryou">
-            <div className="eyebrow light"><Icon name="spark" size={14} /> For you today</div>
-            <p>{tip.text}</p>
-            <button className="white" onClick={() => nav(tip.to)}><Icon name={tip.icon} size={16} /> {tip.cta}</button>
+          <div className="stat2">
+            <section className="card s2">
+              <div className="muted small">Happiness index</div>
+              <div className="s2-big">{isNaN(idx) ? "–" : idx}<span>/100</span></div>
+              <Spark rows={rows} />
+              {!isNaN(idx) && !isNaN(prevIdx) && <span className={`delta ${idx < prevIdx ? "neg" : ""}`}>{idx >= prevIdx ? "↗ +" : "↘ "}{idx - prevIdx} this week</span>}
+            </section>
+            <section className="card s2">
+              <div className="muted small">Check-in streak</div>
+              <div className="row"><PlantPot size={40} /><div><div className="s2-big">{streakOf(rows)}</div><div className="muted small">days. Your plant is growing.</div></div></div>
+            </section>
+          </div>
+
+          <section className="idea">
+            <div>
+              <div className="eyebrow rust">A small idea for {new Date().getHours() >= 17 ? "tonight" : "today"}</div>
+              <p>{tip.text}</p>
+              <button className="primary small" onClick={() => nav(tip.to)}><Icon name={tip.icon} size={16} /> {tip.cta}</button>
+            </div>
+            <NightWindow size={92} />
+          </section>
+
+          <section className="card weeknote">
+            <div className="eyebrow muted">Your week, in a few words</div>
+            <p className="serif-note">{weekNote(rows)}</p>
+            <div className="muted small">A note from Augur, every Sunday</div>
           </section>
 
           <section className="tiles4">
-            <Link to="/augur" className="tile2"><div className="t-ic lav"><Icon name="chat" /></div><b>Talk to Augur</b><span>Private AI companion</span></Link>
+            <Link to="/augur" className="tile2"><div className="t-ic lav"><Icon name="chat" /></div><b>Talk to Augur</b><span>Talk anything through, any time</span></Link>
             <Link to="/community" className="tile2"><div className="t-ic mint"><Icon name="users" /></div><b>Join Community</b><span>Anonymous 1-on-1</span></Link>
             <Link to="/explore/deep-calm" className="tile2"><div className="t-ic sky"><Icon name="wind" /></div><b>Breathe</b><span>2-minute grounding</span></Link>
-            <Link to="/counsellor" className="tile2"><div className="t-ic rose"><Icon name="heart" /></div><b>See a counsellor</b><span>Book a private session</span></Link>
+            <Link to="/counsellor" className="tile2"><div className="t-ic peach"><Icon name="heart" /></div><b>See a counsellor</b><span>Book a private session</span></Link>
           </section>
         </div>
 

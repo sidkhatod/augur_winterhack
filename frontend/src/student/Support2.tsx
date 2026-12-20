@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, post, type Me } from "../api";
-import { Icon } from "../ui/kit";
+import { Icon, TwoPeople } from "../ui/kit";
 import { useStudent } from "./StudentApp";
 
 // ---------------- Community (designed, not live yet) ----------------
@@ -13,7 +13,7 @@ export function Community() {
   return (
     <div className="page narrow">
       <h1>Community</h1>
-      <p className="muted">Anonymous one-on-one chats with verified students and trained volunteers. Nobody sees your real name.</p>
+      <div className="comm-hero"><TwoPeople width={180} /><p>Someone on campus has been through this too. Talk one-on-one with a verified student or a trained volunteer. Nobody sees your real name.</p></div>
       <div className="soon"><Icon name="spark" size={16} /> Coming soon. We're piloting peer chat with trained student volunteers first, so every chat has proper safety checks.</div>
       <div className="two-opt">
         <button className={`opt ${who === "peer" ? "sel" : ""}`} onClick={() => setWho("peer")}><Icon name="users" /><b>A fellow student</b><span className="muted small">Verified peer who's been through similar things</span></button>
@@ -24,10 +24,11 @@ export function Community() {
         <div className="chips">{topics.map((t) => <button key={t} className={`chip ${topic.includes(t) ? "sel" : ""}`} onClick={() => setTopic((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))}>{t}</button>)}</div>
       </div>
       <div className="card rules">
-        <b><Icon name="check" size={16} /> You'll chat as your alias</b>
+        <b><Icon name="check" size={16} /> You'll chat as {useStudent().me.name}</b>
         <ul><li>Don't share your name, roll number or hostel</li><li>Be kind. Listen more than you advise</li><li>Report or leave any chat at any time</li></ul>
       </div>
-      <button className="primary big wide" onClick={() => setAsked(true)} disabled={asked}>{asked ? "You're on the list. We'll let you know when it opens" : "Notify me when it opens"}</button>
+      <button className="teal big wide" onClick={() => setAsked(true)} disabled={asked}><Icon name="users" size={18} /> {asked ? "You're on the list. We'll tell you when it opens" : "Find someone to talk to"}</button>
+      <p className="muted small center">{asked ? "" : "Opens with trained student volunteers soon. Tap to join the waitlist."}</p>
       <p className="muted small center">Need someone now? <Link to="/augur">Talk to Augur</Link> or <Link to="/counsellor">see a counsellor</Link>.</p>
     </div>
   );

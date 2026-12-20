@@ -4,7 +4,7 @@ import { myGroups } from "./api";
 import { MOCK, mockRole } from "./mock";
 import StudentApp from "./student/StudentApp";
 import CounsellorApp from "./counsellor/CounsellorApp";
-import { Icon, Logo, Mascot } from "./ui/kit";
+import { Icon, Logo, Mascot, TwoPeople } from "./ui/kit";
 import { MoodPicker } from "./ui/moods";
 
 function Shell() {
@@ -28,7 +28,8 @@ function Landing({ children, onStart }: { children: React.ReactNode; onStart?: (
         <Logo />
         <div className="eyebrow">Predict · Prevent · Prosper</div>
         <h1 className="welcome-h">Augur</h1>
-        <p className="welcome-sub">Your path to mental wellness</p>
+        <p className="welcome-sub">A calmer corner of college life</p>
+        <TwoPeople width={200} />
         <div className="landing-points"><span>Anonymous</span><span>Free</span><span>Secure</span><span>24/7</span></div>
         <div className="welcome-card">
           <b>How are you today?</b>
@@ -40,7 +41,7 @@ function Landing({ children, onStart }: { children: React.ReactNode; onStart?: (
           <button className="primary big" onClick={onStart}><Icon name="chat" size={18} /> Talk to Augur</button>
           <button className="ghost big" onClick={onStart}><Icon name="users" size={18} /> Join Community <span className="muted small">(anonymous)</span></button>
         </div>
-        <p className="muted small">No name or phone number needed. You'll get an anonymous alias.</p>
+        <p className="muted small"><Icon name="check" size={12} /> No name or phone number needed. You'll get an anonymous alias.</p>
       </div>
       <div className="landing-form">{children}</div>
     </div>

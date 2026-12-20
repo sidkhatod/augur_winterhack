@@ -91,7 +91,7 @@ export default function Insights() {
 
   return (
     <div className="page insights">
-      <div className="c-head"><h1>Insights</h1><span className="muted small">Worked out on your phone from your own check-ins</span></div>
+      <div className="c-head"><h1>Insights</h1><button className="ghost small" onClick={() => window.print()}><Icon name="note" size={16} /> My report</button></div>
       <div className="seg">{([[7, "Week"], [30, "Month"], [60, "60 days"]] as const).map(([n, l]) => <button key={n} className={range === n ? "on" : ""} onClick={() => setRange(n)}>{l}</button>)}</div>
 
       <div className="ins-grid">
@@ -99,7 +99,7 @@ export default function Insights() {
           <div className="sec-head"><h2>Happiness index</h2>{!isNaN(idx) && !isNaN(prevIdx) && <span className="pill">{idx - prevIdx >= 3 ? "Rising" : idx - prevIdx <= -3 ? "Dipping" : "Steady"}</span>}</div>
           <div className="big-index">{isNaN(idx) ? "–" : idx}<span> out of 100</span></div>
           {!isNaN(idx) && !isNaN(prevIdx) && <div className={idx >= prevIdx ? "good small" : "bad small"}>{idx >= prevIdx ? "up" : "down"} {Math.abs(idx - prevIdx)} from the previous {range === 7 ? "week" : "period"}</div>}
-          <p className="muted small">Built from your mood, sleep and time with people. A rough guide for you, not a test result.</p>
+          <p className="muted small">Built from your check-ins, sleep and time with people. Worked out on your device only. A rough guide, not a test result.</p>
         </section>
 
         <section className="card">
@@ -145,7 +145,7 @@ export default function Insights() {
           <div className="ach">
             <div><div className="t-ic peach"><Icon name="spark" /></div><b>{streak(rows)}</b><span className="muted small">day streak</span></div>
             <div><div className="t-ic sky"><Icon name="book" /></div><b>{rows.length}</b><span className="muted small">total entries</span></div>
-            <div><div className="t-ic mint"><Icon name="leaf" /></div><b>{reflections}</b><span className="muted small">reflections</span></div>
+            <div><div className="t-ic mint"><Icon name="leaf" /></div><b>{Math.min(10, Math.floor(rows.length / 3) + (streak(rows) >= 7 ? 1 : 0) + Math.min(reflections, 3))}/10</b><span className="muted small">milestones</span></div>
           </div>
         </section>
       </div>

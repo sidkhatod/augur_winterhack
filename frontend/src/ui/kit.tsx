@@ -69,12 +69,76 @@ export function Icon({ name, size = 20, className = "" }: { name: keyof typeof P
   );
 }
 
-export function Logo() {
+export function Sprout({ size = 34 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="sprout">
+      <rect width="40" height="40" rx="11" fill="#4b55d1" />
+      <path d="M20 31V19" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M20 20c0-5 3.5-8.5 9-8.5 0 5.2-3.6 8.5-9 8.5z" fill="#b8f0c8" />
+      <path d="M20 22c0-4.4-3-7.4-7.6-7.4 0 4.5 3 7.4 7.6 7.4z" fill="#ffe08a" />
+    </svg>
+  );
+}
+
+export function Logo({ sub }: { sub?: string }) {
   return (
     <div className="logo">
-      <Mascot size={30} mood="happy" />
-      <span>Augur</span>
+      <Sprout />
+      <div><span className="logo-word">Augur</span>{sub && <div className="logo-sub">{sub}</div>}</div>
     </div>
+  );
+}
+
+// ---- original illustrations in the wireframes' flat style ----
+export function TwoPeople({ width = 190 }: { width?: number }) {
+  return (
+    <svg width={width} viewBox="0 0 200 130" aria-hidden>
+      <ellipse cx="100" cy="124" rx="80" ry="6" fill="#e9e3f7" />
+      <rect x="78" y="6" width="44" height="30" rx="8" fill="#fff" stroke="#1e1b3a" strokeWidth="2.5" />
+      <path d="M92 36l-6 8 14-8" fill="#fff" stroke="#1e1b3a" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M100 28c-6-4-9-7-9-10a4.5 4.5 0 0 1 9-1.5 4.5 4.5 0 0 1 9 1.5c0 3-3 6-9 10z" fill="#f4a3b4" stroke="#1e1b3a" strokeWidth="2" />
+      <path d="M38 122c0-22 12-36 30-36s30 14 30 36z" fill="#cfe0fb" stroke="#1e1b3a" strokeWidth="2.5" />
+      <circle cx="68" cy="66" r="18" fill="#f6c9a3" stroke="#1e1b3a" strokeWidth="2.5" />
+      <path d="M50 62c2-12 12-17 22-15 8 2 13 8 14 15-10-6-22-6-36 0z" fill="#3a2f2a" />
+      <path d="M102 122c0-22 12-36 30-36s30 14 30 36z" fill="#bfe6cc" stroke="#1e1b3a" strokeWidth="2.5" />
+      <circle cx="132" cy="66" r="18" fill="#e9b388" stroke="#1e1b3a" strokeWidth="2.5" />
+      <path d="M114 64c0-12 9-19 19-18 10 1 17 8 16 18-8-8-24-8-35 0z" fill="#7a4a2a" />
+    </svg>
+  );
+}
+
+export function NightWindow({ size = 86 }: { size?: number }) {
+  return (
+    <svg width={size} viewBox="0 0 90 70" aria-hidden>
+      <rect x="6" y="4" width="78" height="56" rx="6" fill="#2e2f6b" stroke="#1e1b3a" strokeWidth="2.5" />
+      <path d="M45 4v56M6 32h78" stroke="#1e1b3a" strokeWidth="2.5" />
+      <path d="M66 14a8 8 0 1 0 6 13 7 7 0 0 1-6-13z" fill="#ffd27f" />
+      <circle cx="20" cy="16" r="1.6" fill="#fff" /><circle cx="30" cy="44" r="1.4" fill="#fff" /><circle cx="60" cy="48" r="1.4" fill="#fff" />
+      <rect x="0" y="60" width="90" height="5" rx="2" fill="#1e1b3a" />
+      <rect x="10" y="52" width="10" height="8" rx="2" fill="#f2b27a" />
+    </svg>
+  );
+}
+
+export function PlantPot({ size = 44 }: { size?: number }) {
+  return (
+    <svg width={size} viewBox="0 0 48 56" aria-hidden>
+      <path d="M24 34V18" stroke="#3f8f5a" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M24 22c0-6 4-10 10-10 0 6-4 10-10 10z" fill="#8fd3a5" stroke="#1e1b3a" strokeWidth="1.8" />
+      <path d="M24 26c0-5-3.5-8-8.5-8 0 5 3.5 8 8.5 8z" fill="#bfe9c9" stroke="#1e1b3a" strokeWidth="1.8" />
+      <path d="M12 34h24l-3 18H15z" fill="#f0b48a" stroke="#1e1b3a" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function BookPen({ size = 96 }: { size?: number }) {
+  return (
+    <svg width={size} viewBox="0 0 110 70" aria-hidden>
+      <path d="M8 14c14-6 28-6 46 2v48C36 56 22 56 8 62z" fill="#fff" stroke="#1e1b3a" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M100 14c-14-6-28-6-46 2v48c18-8 32-8 46-2z" fill="#fff" stroke="#1e1b3a" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M16 26c8-3 18-3 30 1M16 36c8-3 18-3 30 1M62 27c10-4 20-4 30-1" stroke="#c9c3e6" strokeWidth="2" />
+      <path d="M86 8l10 10-26 26-12 3 3-12z" fill="#f4a3b4" stroke="#1e1b3a" strokeWidth="2.2" strokeLinejoin="round" />
+    </svg>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Icon, todayKey } from "../ui/kit";
+import { BookPen, Icon, todayKey } from "../ui/kit";
+import { JOURNAL_PROMPTS } from "../ui/content";
 import { MoodFace, moodOf } from "../ui/moods";
 import { notes } from "./CheckinSheet";
 import { useStudent } from "./StudentApp";
@@ -23,6 +24,10 @@ export function JournalPage() {
         <button className="round" onClick={() => shift(-1)} aria-label="Previous month"><Icon name="back" /></button>
         <h1>{title}</h1>
         <button className="round" onClick={() => shift(1)} aria-label="Next month"><Icon name="arrow" /></button>
+      </div>
+      <div className="prompt-card">
+        <BookPen size={100} />
+        <div><div className="eyebrow rust">Today's prompt</div><div className="serif-note">{JOURNAL_PROMPTS[new Date().getDate() % JOURNAL_PROMPTS.length]}</div></div>
       </div>
       {!checkedToday && month === todayKey().slice(0, 7) && (
         <button className="today-cta" onClick={() => openCheckin()}>

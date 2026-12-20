@@ -1,11 +1,11 @@
 // The five check-in moods from the wireframes, with original face artwork.
 export type MoodKey = "rad" | "good" | "meh" | "bad" | "awful";
 export const MOODS: { key: MoodKey; label: string; score: number; color: string; mouth: string }[] = [
-  { key: "rad", label: "rad", score: 10, color: "#4fd1a5", mouth: "M38 64 Q60 84 82 64" },
-  { key: "good", label: "good", score: 8, color: "#7fb2ff", mouth: "M42 66 Q60 78 78 66" },
-  { key: "meh", label: "meh", score: 6, color: "#a99af8", mouth: "M44 70 L76 70" },
-  { key: "bad", label: "bad", score: 4, color: "#c48ef0", mouth: "M42 74 Q60 64 78 74" },
-  { key: "awful", label: "awful", score: 2, color: "#9aa0ae", mouth: "M40 76 Q60 60 80 76" },
+  { key: "rad", label: "rad", score: 10, color: "#3fd7b6", mouth: "M38 64 Q60 86 82 64" },
+  { key: "good", label: "good", score: 8, color: "#79adff", mouth: "M42 66 Q60 80 78 66" },
+  { key: "meh", label: "meh", score: 6, color: "#b7b9f6", mouth: "M44 72 L76 72" },
+  { key: "bad", label: "bad", score: 4, color: "#d9b9f6", mouth: "M42 78 Q60 66 78 78" },
+  { key: "awful", label: "awful", score: 2, color: "#c4c8d0", mouth: "M40 80 Q60 64 80 80" },
 ];
 export const moodOf = (score?: number) => MOODS.reduce((best, m) => (Math.abs(m.score - (score ?? 6)) < Math.abs(best.score - (score ?? 6)) ? m : best), MOODS[2]);
 
@@ -13,9 +13,10 @@ export function MoodFace({ mood, size = 44, active = true }: { mood: (typeof MOO
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden style={{ opacity: active ? 1 : 0.45 }}>
       <circle cx="60" cy="60" r="54" fill={mood.color} />
-      <circle cx="60" cy="60" r="54" fill="url(#none)" stroke="rgba(0,0,0,.08)" strokeWidth="2" />
-      <ellipse cx="44" cy="50" rx="6" ry="8" fill="#1e1b3a" />
-      <ellipse cx="76" cy="50" rx="6" ry="8" fill="#1e1b3a" />
+      <circle cx="60" cy="60" r="54" fill="none" stroke="#1e1b3a" strokeWidth="5" />
+      {mood.key === "awful" && <path d="M34 40l18 8M86 40l-18 8" stroke="#1e1b3a" strokeWidth="5" strokeLinecap="round" />}
+      <ellipse cx="45" cy="54" rx="6" ry="8" fill="#1e1b3a" />
+      <ellipse cx="75" cy="54" rx="6" ry="8" fill="#1e1b3a" />
       <path d={mood.mouth} fill="none" stroke="#1e1b3a" strokeWidth="6" strokeLinecap="round" />
     </svg>
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, post, type Message } from "../api";
 import { MicButton, SpeakButton } from "../components/voice";
-import { Icon, Mascot } from "../ui/kit";
+import { Icon } from "../ui/kit";
 import { useStudent } from "./StudentApp";
 
 type Reply = { reply: string; crisis: boolean; risk_level: number; crisis_resources: unknown[]; senses?: string[];
@@ -55,7 +55,7 @@ export default function Talk() {
   return (
     <section className="talk">
       <header className="talk-head">
-        <div className="avatar"><Mascot size={40} mood="listening" /></div>
+        <div className="avatar"><Icon name="leaf" size={22} /></div>
         <div className="grow"><b>Augur</b><div className="muted small"><Icon name="check" size={12} /> Private · counsellors never see your messages</div></div>
         <button className="gethelp" onClick={openCrisis}><Icon name="phone" size={16} /> Get help</button>
       </header>

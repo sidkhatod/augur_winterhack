@@ -484,3 +484,79 @@ button.white { background: #fff; color: var(--accent); border: 0; }
 }
 
 .shared-box { background: #eef6ff; margin-bottom: 10px; } .shared-box .soap-label { color: #2a62b0; }
+
+/* =================== v3: the team's visual design (cream, serif, indigo) =================== */
+:root {
+  --bg: #f7f3ec;
+  --card: #ffffff;
+  --ink: #1b1d3a;
+  --muted: #6b6a7d;
+  --line: #ebe5d9;
+  --grid: #efe9dd;
+  --accent: #4b55d1;
+  --accent-2: #4b55d1;
+  --accent-tint: #ecedfb;
+  --teal: #0f766e;
+  --rust: #9a3412;
+  --radius: 18px;
+  --shadow: 0 1px 2px rgba(27, 29, 58, .04), 0 4px 14px rgba(27, 29, 58, .05);
+}
+body { background: var(--bg) !important; }
+h1, .alias-h, .welcome-h, .onb-title, .month-head h1, .serif, .logo-word, .crisis-sheet h1, .s-hello, .c-head h1, .player-head h1 {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif !important; font-weight: 700 !important; letter-spacing: -.01em; }
+h2 { font-weight: 700; }
+button.primary, .button.primary { background: var(--accent); border-radius: 14px; }
+button, .button { border-radius: 14px; }
+.chip, .chips button { border-radius: 999px; }
+button.teal { background: var(--teal); color: #fff; border: 0; border-radius: 14px; }
+.card, .tile2, .entry, .sheet-card, .stat, .event, .list-row, .session { border: 1px solid var(--line); box-shadow: none; border-radius: var(--radius); }
+.logo { gap: 10px; } .logo-word { font-size: 1.35rem; } .logo-sub { font-size: .72rem; color: var(--muted); font-family: Inter, sans-serif; font-weight: 600; margin-top: -2px; }
+.s-side { background: #fff; }
+.s-side nav a.active { background: var(--accent-tint); color: var(--accent); }
+.eyebrow { color: var(--accent); }
+.eyebrow.rust { color: var(--rust); }
+.eyebrow.muted { color: var(--muted); }
+.serif-note { font-family: "Fraunces", Georgia, serif; font-size: 1.12rem; line-height: 1.5; font-weight: 600; margin: 6px 0; }
+
+/* moods: selected = outlined rounded square */
+.moodbtn.sel { background: #fff; outline: 2px solid var(--accent); color: var(--accent); }
+.moodbtn:hover { background: transparent; }
+
+/* home */
+.stat2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+.s2 { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.s2-big { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; } .s2-big span { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.mini-spark { width: 100%; height: 34px; }
+.delta { align-self: flex-start; background: #e3f6ed; color: #1f7a52; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 700; }
+.idea { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #fdf0e3; border: 1px solid #f6dcc2; border-radius: var(--radius); padding: 18px 20px; }
+.idea p { font-weight: 600; margin: 6px 0 12px; line-height: 1.45; }
+.weeknote { margin-top: 14px; }
+.tiles4 { margin-top: 14px; }
+.foryou { display: none; }
+
+/* welcome + community */
+.landing-art { background: var(--bg) !important; }
+.blobs { display: none; }
+.welcome-card { background: #fff; border: 1px solid var(--line); }
+.landing-points span { background: #fff; border: 1px solid var(--line); }
+.comm-hero { background: #fdf3e4; border: 1px solid #f5e2c4; border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 14px; }
+.comm-hero p { margin: 10px 0 0; }
+.opt.sel { border-color: var(--teal); background: #e7f6f2; }
+.chip.sel { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }
+
+/* journal + talk + crisis */
+.prompt-card { display: flex; gap: 14px; align-items: center; background: #fdf3e4; border: 1px solid #f5e2c4; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 14px; }
+.avatar { background: var(--accent); color: #fff; }
+.talk-body { background: var(--bg); }
+.msg.u { background: var(--accent); }
+.send { background: var(--accent); }
+.crisis-sheet { background: #fbf3ec; }
+.c-opt.main { background: #b4451a; }
+
+/* sheet + onboarding on cream */
+.sheet { background: var(--bg); }
+.onb-bg { background: var(--bg); }
+.onb { border: 1px solid var(--line); box-shadow: none; }
+.s-bottom.v2 .plus { background: var(--accent); }
+.side-plus { background: var(--accent) !important; }
+.delta.neg { background: #fdecea; color: #b42318; }
