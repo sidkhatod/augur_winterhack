@@ -1,5 +1,7 @@
 # Augur: submission writeup
 
+**Live demo:** https://main.dfe2mdwz640h5.amplifyapp.com · Student login `student@gmail.com` / `demo1234pass` · Counsellor login `counsellor@gmail.com` / `demo1234pass` (synthetic demo data only)
+
 ## What it is and who it's for
 Augur helps college students in India cope day to day and makes sure the ones who are quietly getting worse reach a human counsellor sooner. In our survey of 600+ IIT Guwahati students, 70.3% of those feeling lonely or distressed said they would use a chatbot; only 26% said they would take up formal support. Augur turns that willingness into early, consented, human follow-up.
 
