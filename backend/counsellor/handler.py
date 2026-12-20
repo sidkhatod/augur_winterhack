@@ -31,13 +31,16 @@ class FlagOutcome(OutcomeUpdate):
 
 def _queue_rank(f: dict) -> tuple:
     is_open_alert = f.get("kind") == "alert" and f.get("status") == "open"
-    return (0 if is_open_alert else 1, -rank(f.get("tier")))
+    return (0 if is_open_alert else 1, -rank(f.get("tier")), -((f.get("score") or {}).get("score") or 0))
 
 
 def _summary(f: dict) -> dict:
-    return {k: f.get(k) for k in ("flag_id", "student_id", "student_name", "kind", "tier", "level", "status",
-                                  "explanations", "origin", "created_at", "acknowledged_at", "outcome",
-                                  "evaluated_on")}
+    out = {k: f.get(k) for k in ("flag_id", "student_id", "student_name", "kind", "tier", "level", "status",
+                                 "explanations", "origin", "created_at", "acknowledged_at", "outcome",
+                                 "evaluated_on")}
+    if f.get("score"):
+        out["score"] = {k: f["score"].get(k) for k in ("score", "interval_80", "confidence")}
+    return out
 
 
 def _find_flag(inst: str, flag_id: str) -> dict:
@@ -95,6 +98,7 @@ def lambda_handler(event, context):
             "rules": (latest_trend or {}).get("rules", []),
             "reports": (latest_trend or {}).get("reports"),
             "soap": (latest_trend or {}).get("soap"),
+            "score": (latest_trend or {}).get("score"),
         })
 
     if route == "POST /flags/ack":

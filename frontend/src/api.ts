@@ -69,6 +69,17 @@ export type Flag = {
   origin?: string;
   created_at: string;
   acknowledged_at?: string;
+  score?: { score: number; interval_80: [number, number]; confidence: "low" | "medium" | "high" };
+};
+export type SignalPosterior = {
+  recent_mean: number; baseline_mean: number; effect: number; p_worse: number;
+  since?: string | null; p_worse_change?: number; n_recent: number; n_baseline: number;
+};
+export type RiskScore = {
+  model: string; score: number; interval_80: [number, number]; confidence: "low" | "medium" | "high"; tier: string;
+  drivers: string[]; contributions: Record<string, number>; signals: Record<string, SignalPosterior>;
+  engagement: { recent: number; recent_days: number; baseline: number; baseline_days: number; days_since_checkin: number | null };
+  model_info: { weights: "prior" | "fitted"; labels?: number; note?: string };
 };
 export type Soap = { subjective: string; objective: string; assessment: string; plan: string; label: string };
 export type StudentDetail = {
@@ -78,4 +89,5 @@ export type StudentDetail = {
   rules: { id: string; tier: string; explain: string }[];
   reports: Record<string, Record<string, unknown>> | null;
   soap: Soap | null;
+  score?: RiskScore | null;
 };

@@ -132,3 +132,24 @@ button.icon.rec { background: var(--crit-tint); border-color: var(--crit); color
 
 .flag > .small { white-space: nowrap; }
 .brand-mark { color: var(--accent); }
+
+/* risk score */
+.score-tag { margin-left: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scorecard { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; }
+.score-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.score-big { font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.right { text-align: right; max-width: 45%; }
+.score-bar { position: relative; height: 10px; border-radius: 5px; margin: 14px 0 4px;
+  background: linear-gradient(90deg, #e6f2ea 0 53%, #fdf3e2 53% 72%, #fde8e6 72% 100%); }
+.score-range { position: absolute; top: 2px; height: 6px; border-radius: 3px; background: rgba(60, 60, 80, 0.35); }
+.score-dot { position: absolute; top: -3px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+  background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+.score-cut { position: absolute; top: -2px; width: 1px; height: 14px; background: #9aa4b2; }
+.score-legend { display: flex; justify-content: flex-end; gap: 12px; }
+.scorecard h3 { font-size: 0.95rem; margin: 12px 0 4px; }
+.scorecard ul { margin: 4px 0 8px; padding-left: 18px; }
+.scorecard details summary { cursor: pointer; font-size: 0.9rem; color: var(--muted); margin: 6px 0; }
+table.sig { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+table.sig th, table.sig td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.sig tr.hot td { font-weight: 600; }
+details { overflow-x: auto; }

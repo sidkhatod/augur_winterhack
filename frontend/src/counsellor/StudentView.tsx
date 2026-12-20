@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api, post, type StudentDetail } from "../api";
+import { api, post, type RiskScore, type StudentDetail } from "../api";
 
 const short = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
@@ -19,6 +19,55 @@ function Series({ data, k, label, max, from }: { data: StudentDetail["series"]; 
           <Line type="monotone" dataKey={k} stroke="var(--accent)" strokeWidth={2} dot={{ r: 2 }} connectNulls />
         </LineChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+const SIGNAL_LABEL: Record<string, string> = {
+  mood: "Mood", sleep_hours: "Sleep (h)", social_contact: "Time with people", stress: "Stress", energy: "Energy",
+  motivation: "Motivation", academic_load: "Academic load", neg_affect: "Negative emotion (text)",
+  distortion_load: "Thinking patterns (text)", hopelessness: "Hopelessness (text)",
+};
+
+function ScoreCard({ s }: { s: RiskScore }) {
+  const [lo, hi] = s.interval_80;
+  const rows = Object.entries(s.signals).sort((a, b) => b[1].p_worse - a[1].p_worse);
+  return (
+    <div className="scorecard">
+      <div className="score-top">
+        <div>
+          <div className="score-big">{Math.round(s.score)}<span className="muted small"> / 100</span></div>
+          <div className="muted small">80% range {Math.round(lo)}–{Math.round(hi)} · {s.confidence} confidence</div>
+        </div>
+        <div className="muted small right">
+          Weights: {s.model_info.weights === "fitted" ? `refit from ${s.model_info.labels} counsellor outcomes` : "prior (not yet refit)"}
+        </div>
+      </div>
+      <div className="score-bar" aria-hidden>
+        <div className="score-range" style={{ left: `${lo}%`, width: `${Math.max(1, hi - lo)}%` }} />
+        <div className="score-dot" style={{ left: `${s.score}%` }} />
+        {[53, 72, 88].map((c) => <div key={c} className="score-cut" style={{ left: `${c}%` }} />)}
+      </div>
+      <div className="muted small score-legend"><span>watch 53</span><span>elevated 72</span><span>high 88</span></div>
+      <h3>Main reasons</h3>
+      <ul>{s.drivers.map((d) => <li key={d}>{d}</li>)}</ul>
+      <details>
+        <summary>Every signal: this week vs their own usual</summary>
+        <table className="sig">
+          <thead><tr><th>Signal</th><th>Usual</th><th>This week</th><th>P(real worsening)</th><th>Began</th></tr></thead>
+          <tbody>
+            {rows.map(([k, p]) => (
+              <tr key={k} className={p.p_worse >= 0.8 ? "hot" : ""}>
+                <td>{SIGNAL_LABEL[k] ?? k}</td><td>{p.baseline_mean}</td><td>{p.recent_mean} <span className="muted small">n={p.n_recent}</span></td>
+                <td>{Math.round(100 * p.p_worse)}%</td>
+                <td>{p.since && (p.p_worse_change ?? 0) >= 0.5 ? short(p.since) : "—"}</td>
+              </tr>
+            ))}
+            <tr><td>Check-ins</td><td>{s.engagement.baseline}/{s.engagement.baseline_days} days</td>
+              <td>{s.engagement.recent}/{s.engagement.recent_days} days</td><td colSpan={2} className="muted small">missed days count as evidence</td></tr>
+          </tbody>
+        </table>
+      </details>
     </div>
   );
 }
@@ -56,12 +105,14 @@ export default function StudentView() {
           {active.map((f) => (
             <div key={f.flag_id} className="why">
               <span className={`tier ${f.tier}`}>{f.tier}</span> <b>{f.kind === "alert" ? "Live alert" : f.kind === "request" ? "Asked for a counsellor" : "Pattern"}</b>
-              <ul>{f.explanations.map((e) => <li key={e}>{e}</li>)}</ul>
+              {!(f.kind === "trend" && d.score) && <ul>{f.explanations.map((e) => <li key={e}>{e}</li>)}</ul>}
+              <div className="muted small">Your outcome trains Augur's weights for this campus.</div>
               <div className="row wrap">
                 {OUTCOMES.map(([o, label]) => <button key={o} onClick={() => close(f.flag_id, o)}>{label}</button>)}
               </div>
             </div>
           ))}
+          {d.score && <ScoreCard s={d.score} />}
           {d.soap && (
             <div className="soap">
               <div className="soap-label">{d.soap.label}</div>

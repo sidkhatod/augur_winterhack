@@ -1,0 +1,16 @@
+Null (stable) students: 400
+  median score 11.4, 90th 53.4, 96th 71.8, 99th 88.3
+  cut-offs for target false-alarm rates: {'watch': 53.4, 'elevated': 71.8, 'high': 88.3}
+  old rule engine (v1) false-alarm rate: 2.5%
+
+Detection rate (share of declining students at or above each tier)
+  effect  onset(days)   watch  elevated  high   | v2 at v1's FA rate | v1 rules (any flag)
+   0.5 SD       3           23%      13%      3%   |         11%       |     5%
+   0.5 SD       7           55%      28%     11%   |         23%       |     6%
+   0.5 SD      14           40%      27%      7%   |         17%       |     8%
+   1.0 SD       3           32%      19%      7%   |         13%       |     5%
+   1.0 SD       7           80%      67%     38%   |         59%       |    22%
+   1.0 SD      14           61%      43%     23%   |         37%       |    16%
+   1.5 SD       3           35%      23%     10%   |         19%       |     9%
+   1.5 SD       7           86%      78%     55%   |         74%       |    33%
+   1.5 SD      14           77%      60%     36%   |         55%       |    28%

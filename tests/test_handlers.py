@@ -100,7 +100,7 @@ def test_insights_run_flags_seeded_personas(tables, monkeypatch):
     from insights import nightly
     from shared import db
 
-    monkeypatch.setattr("insights.nightly.draft", lambda name, r, e: {"label": "AI draft", "plan": "reach out"})
+    monkeypatch.setattr("insights.nightly.draft", lambda name, r, e, s=None: {"label": "AI draft", "plan": "reach out"})
     today = date.fromisoformat(db.today_ist())
     data = generate(today)
     for s in data["students"]:

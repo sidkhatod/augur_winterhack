@@ -26,14 +26,14 @@ conversation with a student flagged by a wellbeing app. Use ONLY the evidence gi
 - subjective: themes the student has expressed (emotions, topics, thinking patterns), 1-2 sentences.
   Do not quote the student.
 - objective: the measured check-in facts with numbers and dates (means, trends), 1-3 sentences.
-- assessment: why the app flagged them, in plain words. NO diagnosis, NO disorder names,
-  NO risk scores beyond the tier given. 1-2 sentences.
+- assessment: why the app flagged them, in plain words, using the main_reasons. You may mention the
+  risk score with its range and confidence. NO diagnosis, NO disorder names. 1-2 sentences.
 - plan: 2-3 concrete, gentle suggestions for the counsellor's outreach (e.g. warm check-in message,
   ask about sleep and exams, offer a session). 1-3 sentences.
 Be factual and kind. This is a draft the counsellor will edit."""
 
 
-def draft(student_name: str, reports: dict, evaluation: dict) -> dict:
+def draft(student_name: str, reports: dict, evaluation: dict, score: dict | None = None) -> dict:
     evidence = {
         "student": student_name,
         "tier": evaluation["tier"],
@@ -43,6 +43,9 @@ def draft(student_name: str, reports: dict, evaluation: dict) -> dict:
         "engagement": reports.get("engagement"),
         "text_themes": reports.get("text"),
     }
+    if score:
+        evidence["risk_score"] = {"score_0_100": score["score"], "interval_80": score["interval_80"],
+                                  "confidence": score["confidence"], "main_reasons": score["drivers"]}
     try:
         out = llm.chat_json(PROMPT, json.dumps(evidence), SCHEMA, "record_soap")
         return {k: str(out.get(k, ""))[:700] for k in ("subjective", "objective", "assessment", "plan")} | {

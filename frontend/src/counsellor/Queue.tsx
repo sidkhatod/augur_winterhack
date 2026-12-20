@@ -8,6 +8,11 @@ const ago = (iso: string) => {
   if (m < 60 * 24) return `${Math.round(m / 60)} h ago`;
   return `${Math.round(m / 1440)} d ago`;
 };
+const ScoreTag = ({ f }: { f: Flag }) => f.score ? (
+  <span className="score-tag" title={`80% interval ${f.score.interval_80[0]}–${f.score.interval_80[1]}, ${f.score.confidence} confidence`}>
+    {Math.round(f.score.score)}<span className="muted small"> ({Math.round(f.score.interval_80[0])}–{Math.round(f.score.interval_80[1])})</span>
+  </span>
+) : null;
 const KIND = { alert: "Live alert", trend: "Pattern", request: "Asked for a counsellor" } as const;
 
 export default function Queue() {
@@ -25,8 +30,9 @@ export default function Queue() {
   const runInsights = async () => {
     setRunning(true);
     try {
-      const r = await post<{ evaluated: number; flagged: unknown[] }>("/admin/run-insights", {});
-      setNote(`Checked ${r.evaluated} students; ${r.flagged.length} need attention.`);
+      const r = await post<{ evaluated: number; flagged: unknown[]; model?: { weights: string; labels: number } }>("/admin/run-insights", {});
+      const m = r.model ? ` Model weights: ${r.model.weights === "fitted" ? `refit from ${r.model.labels} counsellor outcomes` : `prior (${r.model.labels} outcomes so far)`}.` : "";
+      setNote(`Checked ${r.evaluated} students; ${r.flagged.length} need attention.${m}`);
       await load();
     } finally {
       setRunning(false);
@@ -69,8 +75,9 @@ export default function Queue() {
         <Link key={f.flag_id} to={`/students/${f.student_id}`} className="flag">
           <div>
             <div className="flag-title"><span className={`tier ${f.tier}`}>{f.tier}</span> {f.student_name ?? "Student"} · {KIND[f.kind]}
+              <ScoreTag f={f} />
               {f.status === "acknowledged" && <span className="pill small">acknowledged</span>}</div>
-            <div className="muted">{f.explanations.join(" · ")}</div>
+            <div className="muted">{f.explanations.slice(0, 3).map((e) => e.split(" (")[0]).join(" · ")}</div>
           </div>
           <span className="muted small">{ago(f.created_at)}</span>
         </Link>

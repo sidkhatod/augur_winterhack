@@ -1,6 +1,6 @@
 // Mock mode (VITE_MOCK=1): the whole UI runs on sample data with no AWS and no login.
 // Used for UI work offline and for screenshots. Never enabled in a real deployment.
-import type { CheckInRow, Flag, Me, StudentDetail } from "./api";
+import type { CheckInRow, Flag, Me, RiskScore, StudentDetail } from "./api";
 
 export const MOCK = import.meta.env.VITE_MOCK === "1";
 export const mockRole = (): "student" | "counsellor" =>
@@ -20,18 +20,20 @@ const series: CheckInRow[] = Array.from({ length: 21 }, (_, i) => {
     motivation: Math.round(6.5 - 0.2 * k), academic_load: 6 + (k > 8 ? 2 : 0),
   };
 });
+// Real output of backend/insights/bayes.py on the demo cohort (scripts/demo_data.py, seed 7).
+const AARAV_SCORE: RiskScore = {"model": "bayes-v2", "score": 89.3, "interval_80": [69.0, 97.3], "confidence": "high", "tier": "high", "contributions": {"mood": 1.833, "sleep_hours": 0.985, "social_contact": 1.194, "stress": 0.203, "energy": 0.297, "motivation": 0.75, "academic_load": 0.032, "neg_affect": 0.752, "distortion_load": 0.116, "hopelessness": 0.502, "engagement_drop": 0.055, "risk_language": 0.0}, "drivers": ["Mood this week is lower than their own usual (5.3 vs 6.6; 97% probability of a real worsening); the change most likely began around 10 Dec", "Time with people this week is lower than their own usual (0.7 vs 2.6; 100% probability of a real worsening); the change most likely began around 13 Dec", "Sleep this week is lower than their own usual (5.4 vs 7.3; 99% probability of a real worsening); the change most likely began around 10 Dec", "Negative emotion in their writing this week is higher than their own usual (3.0 vs 1.0; 77% probability of a real worsening)"], "engagement": {"recent": 7, "recent_days": 7, "baseline": 14, "baseline_days": 14, "days_since_checkin": 0}, "signals": {"mood": {"n_recent": 10, "n_baseline": 11, "baseline_mean": 6.57, "recent_mean": 5.3, "effect": 1.58, "p_worse": 0.967, "p_worse_change": 0.9, "since": "2026-12-10"}, "sleep_hours": {"n_recent": 10, "n_baseline": 11, "baseline_mean": 7.31, "recent_mean": 5.42, "effect": 3.13, "p_worse": 0.992, "p_worse_change": 1.0, "since": "2026-12-10"}, "social_contact": {"n_recent": 7, "n_baseline": 14, "baseline_mean": 2.56, "recent_mean": 0.71, "effect": 3.46, "p_worse": 0.995, "p_worse_change": 1.0, "since": "2026-12-13"}, "stress": {"n_recent": 7, "n_baseline": 14, "baseline_mean": 5.73, "recent_mean": 6.0, "effect": 0.27, "p_worse": 0.332, "p_worse_change": 0.083, "since": "2026-12-08"}, "energy": {"n_recent": 7, "n_baseline": 14, "baseline_mean": 5.9, "recent_mean": 5.29, "effect": 0.48, "p_worse": 0.484, "p_worse_change": 0.412, "since": "2026-12-07"}, "motivation": {"n_recent": 8, "n_baseline": 13, "baseline_mean": 6.09, "recent_mean": 4.12, "effect": 1.55, "p_worse": 0.95, "p_worse_change": 0.863, "since": "2026-12-12"}, "academic_load": {"n_recent": 7, "n_baseline": 14, "baseline_mean": 6.84, "recent_mean": 6.43, "effect": -0.26, "p_worse": 0.085, "p_worse_change": 0.0, "since": null}, "neg_affect": {"n_recent": 3, "n_baseline": 0, "baseline_mean": 1.0, "recent_mean": 3.0, "effect": 1.75, "p_worse": 0.768}, "distortion_load": {"n_recent": 3, "n_baseline": 0, "baseline_mean": 0.3, "recent_mean": 0.0, "effect": -0.61, "p_worse": 0.257}, "hopelessness": {"n_recent": 3, "n_baseline": 0, "baseline_mean": 0.05, "recent_mean": 0.0, "effect": -0.24, "p_worse": 0.331}}, "model_info": {"weights": "prior", "labels": 3}};
 const now = Date.now();
 const iso = (minAgo: number) => new Date(now - minAgo * 60000).toISOString();
 const flags: Flag[] = [
   { flag_id: "f1", student_id: "demo-riya", student_name: "Riya", kind: "alert", tier: "imminent", level: 3, status: "open",
     explanations: ["Ideation with a stated plan and time"], origin: "chat", created_at: iso(3) },
-  { flag_id: "f2", student_id: "demo-aarav", student_name: "Aarav", kind: "trend", tier: "high", status: "open",
-    explanations: ["Sleep and social contact have both been falling over the last two weeks", "Mood, sleep and social contact are all declining together"],
+  { flag_id: "f2", student_id: "demo-aarav", student_name: "Aarav", kind: "trend", tier: "high", status: "open", score: { score: 89.3, interval_80: [69.0, 97.3], confidence: "high" }, 
+    explanations: AARAV_SCORE.drivers,
     origin: "insights", created_at: iso(300) },
-  { flag_id: "f3", student_id: "demo-meera", student_name: "Meera", kind: "trend", tier: "elevated", status: "open",
-    explanations: ["This week's mood is clearly below this student's usual level", "Hopelessness came up on 3 or more days this week"],
+  { flag_id: "f3", student_id: "demo-meera", student_name: "Meera", kind: "trend", tier: "high", status: "open", score: { score: 99.2, interval_80: [98.0, 99.4], confidence: "high" }, 
+    explanations: ["Mood this week is lower than their own usual", "Hopelessness in their writing this week is higher than their own usual"],
     origin: "insights", created_at: iso(320) },
-  { flag_id: "f4", student_id: "demo-kabir", student_name: "Kabir", kind: "trend", tier: "high", status: "acknowledged",
+  { flag_id: "f4", student_id: "demo-kabir", student_name: "Kabir", kind: "trend", tier: "high", status: "acknowledged", score: { score: 56.2, interval_80: [23.1, 84.6], confidence: "low" }, 
     explanations: ["An already-flagged student has stopped checking in"], origin: "insights", created_at: iso(900),
     acknowledged_at: iso(860) },
 ];
@@ -42,6 +44,7 @@ const detail: StudentDetail = {
   series, flags: [flags[1]],
   rules: [{ id: "withdrawal_and_poor_sleep", tier: "elevated", explain: flags[1].explanations[0] }],
   reports: null,
+  score: AARAV_SCORE,
   soap: {
     label: "AI draft - for counsellor review",
     subjective: "Talks about feeling alone in the hostel and overwhelmed by pending labs; skipping meals at the mess.",
