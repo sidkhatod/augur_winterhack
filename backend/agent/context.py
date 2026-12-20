@@ -1,6 +1,7 @@
 """Per-turn context injected into the companion's prompt, and the rolling conversation summary."""
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, timedelta
 from statistics import mean
 
@@ -41,7 +42,53 @@ def today_emotions(student_id: str) -> str:
     return ", ".join(seen[:5]) or "unknown"
 
 
-def build_context(student: dict, verdict, emotions: str, trend: str) -> str:
+# Which technique tends to fit which thinking pattern (a hint for the companion, not a rule).
+TECHNIQUE_FOR = {
+    "catastrophising": "decatastrophising", "all_or_nothing": "thought record",
+    "overgeneralising": "thought record", "labelling": "thought record",
+    "should_statements": "thought record", "personalisation": "thought record",
+    "emotional_reasoning": "thought record", "mind_reading": "behavioural experiment",
+}
+
+
+def week_patterns(student_id: str) -> str:
+    """What Augur noticed this week from the student's own journal and chat (Layer 1 labels)."""
+    today = date.fromisoformat(db.today_ist())
+    rows = db.checkins_since(student_id, (today - timedelta(days=6)).isoformat())
+    emotions: Counter = Counter()
+    distortions: Counter = Counter()
+    topics: Counter = Counter()
+    for r in rows:
+        for f in [r.get("journal_features") or {}] + list(r.get("chat_features") or []):
+            emotions.update(f.get("emotions", []))
+            distortions.update(f.get("distortions", []))
+            topics.update(f.get("topics", []))
+    parts = []
+    if topics:
+        parts.append("on their mind this week: " + ", ".join(t for t, _ in topics.most_common(3)))
+    if emotions:
+        parts.append("feelings that came up: " + ", ".join(e for e, _ in emotions.most_common(4)))
+    if distortions:
+        top = [d for d, n in distortions.most_common(2) if n >= 2] or [distortions.most_common(1)[0][0]]
+        parts.append("thinking patterns noticed: " + ", ".join(d.replace("_", "-") for d in top)
+                     + f" (if they want a technique, {TECHNIQUE_FOR.get(top[0], 'a thought record')} may fit)")
+    return "; ".join(parts) or "nothing noticed yet"
+
+
+def last_exercise(student: dict) -> str:
+    ex = student.get("last_exercise") or {}
+    if not ex.get("technique"):
+        return "none yet"
+    how = {1: "not helpful", 2: "slightly helpful", 3: "somewhat helpful", 4: "helpful", 5: "very helpful"}
+    out = f"{ex['technique']} on {ex.get('date', 'a recent day')}"
+    if ex.get("helpfulness"):
+        out += f", rated {how.get(int(ex['helpfulness']), '')}"
+    if ex.get("completed") is False:
+        out += ", not finished"
+    return out + " (ask how it's going if it fits naturally)"
+
+
+def build_context(student: dict, verdict, emotions: str, trend: str, patterns: str = "") -> str:
     return "\n".join([
         f"- Student's first name: {student.get('name') or 'unknown'}",
         f"- Intent of this message: {verdict.intent}",
@@ -49,6 +96,8 @@ def build_context(student: dict, verdict, emotions: str, trend: str) -> str:
         + (" -> slow down, validate, and offer the counselling booking and Tele-MANAS 14416." if verdict.risk_level == 1 else ""),
         f"- Emotions today: {emotions}",
         f"- Check-in trend: {trend}",
+        f"- Noticed this week: {patterns or 'nothing noticed yet'}",
+        f"- Last exercise they tried: {last_exercise(student)}",
         f"- Conversation summary so far: {student.get('summary') or '(new conversation)'}",
     ])
 

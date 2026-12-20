@@ -77,7 +77,8 @@ def lambda_handler(event, context):
         })
         db.audit("human_requested", sid, sid, {})
 
-    turn_context = ctx.build_context(student, verdict, ctx.today_emotions(sid), ctx.trend_summary(sid))
+    turn_context = ctx.build_context(student, verdict, ctx.today_emotions(sid), ctx.trend_summary(sid),
+                                     ctx.week_patterns(sid))
     agent = build_companion(student, history, turn_context, on_request_human)
     reply = str(agent(msg)).strip()
     reply, modified = output_gate(reply, regenerate=lambda instruction: str(agent(instruction)).strip())

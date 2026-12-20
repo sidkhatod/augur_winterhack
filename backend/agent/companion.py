@@ -56,8 +56,9 @@ def build_companion(student: dict, history: list[dict], context: str, on_request
     @tool
     def log_exercise(technique: str, completed: bool, helpfulness: int = 0) -> str:
         """Record that the student practised a technique. helpfulness 1-5, or 0 if unknown."""
-        db.audit("exercise", student_id, student_id,
-                 {"technique": technique[:60], "completed": bool(completed), "helpfulness": int(helpfulness)})
+        detail = {"technique": technique[:60], "completed": bool(completed), "helpfulness": int(helpfulness)}
+        db.audit("exercise", student_id, student_id, detail)
+        db.update_student(student_id, last_exercise={**detail, "date": db.today_ist()})  # for follow-up next time
         return "logged"
 
     @tool
@@ -69,7 +70,7 @@ def build_companion(student: dict, history: list[dict], context: str, on_request
                 "Tele-MANAS 14416 is available any time if they need someone sooner.")
 
     return Agent(
-        model=llm.strands_model(),
+        model=llm.strands_model(temperature=0.8),  # a little more natural variation than the default
         system_prompt=SYSTEM_PROMPT + "\n" + context,
         messages=to_strands_messages(history),
         tools=[get_recent_checkins, search_cbt_library, log_exercise, request_human],

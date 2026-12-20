@@ -24,3 +24,32 @@ def test_bundled_library_finds_the_right_technique():
     assert top in {"technique-thought-record.md", "info-exam-stress.md"}
     assert library.search("can't sleep at night", k=1)[0]["source"] == "info-sleep-basics.md"
     assert library.search("panic attack racing heart before viva", k=2)
+
+
+def test_context_carries_patterns_and_last_exercise(tables):
+    from datetime import date, timedelta
+
+    from agent import context as ctx
+    from shared import db
+    from shared.models import SafetyVerdict
+
+    today = date.fromisoformat(db.today_ist())
+    for i, d in enumerate(("catastrophising", "catastrophising", "labelling")):
+        tables.Table("augur-checkins").put_item(Item=db.to_ddb({
+            "student_id": "stu-9", "date": (today - timedelta(days=i)).isoformat(), "mood": 4,
+            "journal_features": {"emotions": ["anxiety"], "intensity": 3, "distortions": [d],
+                                 "topics": ["exams"], "risk_language": False}}))
+    patterns = ctx.week_patterns("stu-9")
+    assert "catastrophising" in patterns and "decatastrophising" in patterns and "exams" in patterns
+    student = {"student_id": "stu-9", "name": "Riya",
+               "last_exercise": {"technique": "slow breathing", "completed": True, "helpfulness": 4, "date": "2026-12-18"}}
+    c = ctx.build_context(student, SafetyVerdict(risk_level=0, intent="venting"), "anxiety", "mood avg 4/10", patterns)
+    assert "slow breathing" in c and "helpful" in c and "catastrophising" in c
+
+
+def test_prompt_is_a_stance_with_examples_and_keeps_hard_limits():
+    from agent.companion import SYSTEM_PROMPT
+
+    assert "## Examples of the tone" in SYSTEM_PROMPT and SYSTEM_PROMPT.count("\nStudent:") >= 6
+    for must in ("Never diagnose", "Tele-MANAS 14416", "Never describe methods of self-harm", "not a therapist"):
+        assert must in SYSTEM_PROMPT
