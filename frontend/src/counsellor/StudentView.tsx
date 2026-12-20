@@ -73,13 +73,14 @@ function ScoreCard({ s }: { s: RiskScore }) {
 }
 
 const OUTCOMES = [
-  ["confirmed", "Concern confirmed, following up"],
+  ["confirmed", "Take on as client"],
   ["already_in_care", "Already in care"],
   ["not_a_concern", "Not a concern"],
 ] as const;
 
-export default function StudentView() {
-  const { id } = useParams();
+export default function StudentView({ id: idProp, embedded = false, onChanged }: { id?: string; embedded?: boolean; onChanged?: () => void }) {
+  const params = useParams();
+  const id = idProp ?? params.id;
   const [d, setD] = useState<StudentDetail | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(() => api<StudentDetail>(`/students/${id}`).then(setD).catch((e) => setError(e.message)), [id]);
@@ -92,11 +93,12 @@ export default function StudentView() {
   const close = async (flag_id: string, outcome: string) => {
     await post("/flags/outcome", { flag_id, outcome });
     await load();
+    onChanged?.();
   };
 
   return (
     <section>
-      <Link to="/queue" className="link">← Back to queue</Link>
+      {!embedded && <Link to="/referrals" className="link">← Back</Link>}
       <h1>{d.student.name}</h1>
       <div className="grid">
         <div className="card">

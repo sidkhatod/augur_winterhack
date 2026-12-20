@@ -5,6 +5,7 @@ import { Amplify } from "aws-amplify";
 import { Authenticator } from "@aws-amplify/ui-react";
 import "@aws-amplify/ui-react/styles.css";
 import "./styles.css";
+import "./theme.css";
 import App from "./App";
 
 Amplify.configure({
@@ -35,3 +36,7 @@ createRoot(document.getElementById("root")!).render(
     </Authenticator.Provider>
   </StrictMode>,
 );
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}

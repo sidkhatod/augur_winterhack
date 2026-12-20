@@ -93,7 +93,7 @@ function Try-S3Website($r) {
   return "http://$bucket.s3-website.$r.amazonaws.com"
 }
 
-$rules = '[{"source":"</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|mp3)$)([^.]+$)/>","target":"/index.html","status":"200"}]'
+$rules = '[{"source":"</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|mp3|webmanifest)$)([^.]+$)/>","target":"/index.html","status":"200"}]'
 $rulesFile = Join-Path $PSScriptRoot "amplify-rules.json"
 [System.IO.File]::WriteAllText($rulesFile, $rules)
 $rulesUri = "file://" + ($rulesFile -replace '\\', '/')

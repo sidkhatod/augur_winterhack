@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, post, type ChatReply, type Message } from "../api";
 import CrisisCard from "../components/CrisisCard";
 import { MicButton, SpeakButton } from "../components/voice";
+import { Mascot } from "../ui/kit";
 
 export default function Chat({ name }: { name: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -17,8 +18,8 @@ export default function Chat({ name }: { name: string }) {
     end.current?.scrollIntoView({ behavior: "smooth" });  // braces: newer browsers return a Promise here
   }, [messages, busy]);
 
-  const send = async () => {
-    const msg = text.trim();
+  const send = async (preset?: string) => {
+    const msg = (preset ?? text).trim();
     if (!msg || busy) return;
     setText("");
     setError("");
@@ -38,8 +39,11 @@ export default function Chat({ name }: { name: string }) {
     <section className="chat">
       <div className="messages">
         {messages.length === 0 && (
-          <div className="bubble assistant">
-            Hi {name}. I'm here to listen, and I can share a few ways of coping if you'd like. What's on your mind?
+          <div className="chat-empty">
+            <Mascot size={96} mood="listening" />
+            <div className="bubble assistant">
+              Hi {name}. I'm here to listen, and I can share a few ways of coping if you'd like. What's on your mind?
+            </div>
           </div>
         )}
         {messages.map((m, i) => (
@@ -54,6 +58,12 @@ export default function Chat({ name }: { name: string }) {
         {busy && <div className="bubble assistant typing"><span /><span /><span /></div>}
         <div ref={end} />
       </div>
+      {messages.length < 2 && !busy && (
+        <div className="chips suggest">
+          {["I just want to vent", "Exams are stressing me out", "I can't sleep", "Feeling lonely in the hostel", "Help me try something small"].map((c) =>
+            <button key={c} className="chip" onClick={() => send(c)}>{c}</button>)}
+        </div>
+      )}
       {error && <p className="error">{error}</p>}
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <textarea rows={1} value={text} maxLength={2000} placeholder="Type a message…"

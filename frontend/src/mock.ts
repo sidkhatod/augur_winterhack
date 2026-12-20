@@ -1,10 +1,12 @@
 // Mock mode (VITE_MOCK=1): the whole UI runs on sample data with no AWS and no login.
 // Used for UI work offline and for screenshots. Never enabled in a real deployment.
-import type { CheckInRow, Flag, Me, RiskScore, StudentDetail } from "./api";
+import type { CheckInRow, Client, Flag, Me, RiskScore, StudentDetail } from "./api";
 
 export const MOCK = import.meta.env.VITE_MOCK === "1";
-export const mockRole = (): "student" | "counsellor" =>
-  new URLSearchParams(location.search).get("role") === "counsellor" ? "counsellor" : "student";
+export const mockRole = (): "student" | "counsellor" | "landing" => {
+  const r = new URLSearchParams(location.search).get("role");
+  return r === "counsellor" ? "counsellor" : r === "landing" ? "landing" : "student";
+};
 
 const day = (n: number) => {
   const d = new Date();
@@ -57,11 +59,25 @@ const weeks = [21, 14, 7, 0].map((n) => {
   const d = new Date(); d.setDate(d.getDate() - n - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10);
 });
 
+let sessionReq = false;
+const hist = (a: number, b: number) => Array.from({ length: 19 }, (_, i) => ({ date: day(18 - i), score: Math.round(a + (b - a) * (i / 18) + 4 * Math.sin(i)), tier: "none" }));
+const clients: Client[] = [
+  { student_id: "demo-ishita", name: "Ishita", since: day(18), status: "active", reason: "crisis alert", sessions: 2, next_session: day(-2) + "T16:00",
+    next_followup: day(-5), last_note: "Sent a check-in message. Replied positively.", score_history: hist(82, 28), score_now: 28, score_at_start: 82 },
+  { student_id: "demo-rohan", name: "Rohan", since: day(18), status: "active", reason: "referred by Augur", sessions: 1, next_session: day(-2) + "T11:30",
+    next_followup: day(0), last_note: "Joined the photography club.", score_history: hist(74, 33), score_now: 33, score_at_start: 74 },
+];
+
 export async function mockApi(path: string, init: RequestInit = {}): Promise<unknown> {
   await new Promise((r) => setTimeout(r, 250));
   const method = init.method ?? "GET";
   const body = init.body ? JSON.parse(String(init.body)) : {};
-  if (path === "/me") return me;
+  if (path === "/me" && method === "GET") return { ...me, session: sessionReq ? { status: "waiting", requested_at: new Date().toISOString() } : null };
+  if (path === "/me/session-request") { sessionReq = true; return { ok: true }; }
+  if (path === "/me/exercise") return { ok: true };
+  if (path === "/journal") return { saved: true, crisis: false, risk_level: 0 };
+  if (path === "/clients") return { clients, followups_due: 1 };
+  if (path === "/clients/note" || path === "/clients/status") return { ok: true };
   if (path === "/me/consent") return { ...me, consent: { ...me.consent, ...body } };
   if (path.startsWith("/checkins") && method === "GET") return { checkins: series.slice(-14) };
   if (path === "/checkins") return { checkin: { date: day(0), ...body }, crisis: null };
@@ -78,6 +94,14 @@ export async function mockApi(path: string, init: RequestInit = {}): Promise<unk
   }
   if (path === "/speak") throw new Error("Voice needs the deployed API");
   if (path === "/flags") return { flags };
+  if (path.startsWith("/students/demo-ishita") || path.startsWith("/students/demo-rohan")) {
+    const c = clients.find((x) => path.endsWith(x.student_id))!;
+    return { ...detail, student: { ...detail.student, student_id: c.student_id, name: c.name }, flags: [], score: null, soap: null,
+      score_history: c.score_history, care: { status: "active", since: c.since, reason: c.reason, next_session: c.next_session, next_followup: c.next_followup,
+        notes: [{ ts: day(16) + "T10:00", by: "demo", kind: "session", text: "First session. Exam anxiety and panic before vivas. Agreed to try slow breathing daily." },
+                { ts: day(10) + "T10:00", by: "demo", kind: "session", text: "Breathing helping; still avoiding the lab group. Planned one small step." },
+                { ts: day(4) + "T10:00", by: "demo", kind: "note", text: c.last_note ?? "" }] } };
+  }
   if (path.startsWith("/students/")) return detail;
   if (path === "/admin/run-insights") return { evaluated: 12, flagged: [1, 2, 3] };
   if (path === "/flags/ack" || path === "/flags/outcome") return { ok: true };

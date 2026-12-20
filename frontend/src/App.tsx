@@ -1,73 +1,10 @@
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { Authenticator, useAuthenticator } from "@aws-amplify/ui-react";
-import { api, myGroups, type Me } from "./api";
-import { MOCK } from "./mock";
-import Consent from "./student/Consent";
-import CheckIn from "./student/CheckIn";
-import Chat from "./student/Chat";
-import MyWeek from "./student/MyWeek";
-import Settings from "./student/Settings";
-import Queue from "./counsellor/Queue";
-import StudentView from "./counsellor/StudentView";
-import Analytics from "./counsellor/Analytics";
-
-function Brand() {
-  return (
-    <div className="brand">
-      <svg className="brand-mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-        <path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor" />
-      </svg>
-      Augur
-    </div>
-  );
-}
-
-function StudentApp() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    api<Me>("/me").then(setMe).catch((e) => setError(String(e.message ?? e)));
-  }, []);
-  if (error) return <p className="error">Could not reach Augur: {error}</p>;
-  if (!me) return <p className="muted center">Loading…</p>;
-  if (!me.consent) return <Consent name={me.name} onDone={setMe} />;
-  return (
-    <>
-      <nav className="tabs">
-        <NavLink to="/checkin">Check-in</NavLink>
-        <NavLink to="/chat">Talk</NavLink>
-        <NavLink to="/week">My week</NavLink>
-        <NavLink to="/settings">Privacy</NavLink>
-      </nav>
-      <Routes>
-        <Route path="/checkin" element={<CheckIn name={me.name} />} />
-        <Route path="/chat" element={<Chat name={me.name} />} />
-        <Route path="/week" element={<MyWeek />} />
-        <Route path="/settings" element={<Settings me={me} onChange={setMe} />} />
-        <Route path="*" element={<Navigate to="/checkin" replace />} />
-      </Routes>
-    </>
-  );
-}
-
-function CounsellorApp() {
-  return (
-    <>
-    <nav className="tabs narrow">
-      <NavLink to="/queue">Queue</NavLink>
-      <NavLink to="/analytics">Campus</NavLink>
-    </nav>
-    <Routes>
-      <Route path="/analytics" element={<Analytics />} />
-      <Route path="/queue" element={<Queue />} />
-      <Route path="/students/:id" element={<StudentView />} />
-      <Route path="*" element={<Navigate to="/queue" replace />} />
-    </Routes>
-    </>
-  );
-}
+import { myGroups } from "./api";
+import { MOCK, mockRole } from "./mock";
+import StudentApp from "./student/StudentApp";
+import CounsellorApp from "./counsellor/CounsellorApp";
+import { Logo, Mascot } from "./ui/kit";
 
 function Shell() {
   const { user, signOut } = useAuthenticator((c) => [c.user]);
@@ -79,33 +16,52 @@ function ShellView({ user, signOut }: { user: unknown; signOut: () => void }) {
   useEffect(() => {
     myGroups().then(setGroups);
   }, [user]);
-  const counsellor = groups?.includes("counsellors");
+  if (groups === null) return <div className="center-screen"><Mascot size={84} /><p className="muted">Loading…</p></div>;
+  return groups.includes("counsellors") ? <CounsellorApp signOut={signOut} /> : <StudentApp signOut={signOut} />;
+}
+
+function Landing({ children }: { children: React.ReactNode }) {
   return (
-    <div className={counsellor ? "app wide" : "app"}>
-      <header className="topbar">
-        <Brand />
-        <div className="topbar-right">
-          {counsellor && <span className="pill">Counsellor</span>}
-          <button className="link" onClick={signOut}>Sign out</button>
+    <div className="landing">
+      <div className="landing-art">
+        <Logo />
+        <div className="blobs" aria-hidden>
+          <span className="b1" /><span className="b2" /><span className="b3" /><span className="b4" />
+          <div className="landing-mascot"><Mascot size={190} mood="happy" /></div>
         </div>
-      </header>
-      <main>{groups === null ? <p className="muted center">Loading…</p> : counsellor ? <CounsellorApp /> : <StudentApp />}</main>
-      <footer className="footer">
-        Augur is a support tool, not a medical service. In an emergency call <b>112</b>. Free 24x7 support:
-        Tele-MANAS <b>14416</b>.
-      </footer>
+        <h1>Gentle support for your mind, <em>at your pace.</em></h1>
+        <p>A companion for college life: check in, talk it through, learn small skills that help, and reach your campus counsellor
+          early when you need one.</p>
+        <div className="landing-points">
+          <span>English · हिन्दी · Hinglish</span><span>Private by design</span><span>Real counsellors, not just a bot</span>
+        </div>
+      </div>
+      <div className="landing-form">{children}</div>
     </div>
   );
 }
 
-export default function App({ formFields }: { formFields: Record<string, unknown> }) {
-  if (MOCK) return <ShellView user="mock" signOut={() => {}} />;
+function AuthForm({ formFields }: { formFields: Record<string, unknown> }) {
   return (
     <Authenticator
       formFields={formFields}
-      components={{ Header: () => <div className="auth-header"><Brand /><p>Check in, talk it through, get support early.</p></div> }}
-    >
-      <Shell />
-    </Authenticator>
+      components={{
+        Header: () => <div className="auth-header"><h2>Welcome to Augur</h2><p className="muted">Sign in, or create an account with your college email.</p></div>,
+        Footer: () => <p className="auth-foot">Augur is a support tool, not a medical service. Emergency: <b>112</b> · Tele-MANAS <b>14416</b></p>,
+      }}
+    />
   );
+}
+
+function Gate({ formFields }: { formFields: Record<string, unknown> }) {
+  const { authStatus } = useAuthenticator((c) => [c.authStatus]);
+  if (authStatus === "configuring") return <div className="center-screen"><Mascot size={84} /></div>;
+  if (authStatus === "authenticated") return <Shell />;
+  return <Landing><AuthForm formFields={formFields} /></Landing>;
+}
+
+export default function App({ formFields }: { formFields: Record<string, unknown> }) {
+  if (MOCK && mockRole() === "landing") return <Landing><AuthForm formFields={formFields} /></Landing>;
+  if (MOCK) return <ShellView user="mock" signOut={() => {}} />;
+  return <Gate formFields={formFields} />;
 }

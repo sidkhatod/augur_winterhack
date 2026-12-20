@@ -41,7 +41,8 @@ export type Consent = {
   counsellor_excerpts: boolean;
   model_improvement: boolean;
 };
-export type Me = { student_id: string; name: string; institution_id: string; consent: Consent | null; roles: string[] };
+export type SessionStatus = { status: "waiting" | "seen" | "scheduled"; requested_at?: string; next_session?: string | null };
+export type Me = { student_id: string; name: string; institution_id: string; consent: Consent | null; roles: string[]; session?: SessionStatus | null };
 export type Resource = { name: string; phone: string; alt?: string };
 export type ChatReply = { reply: string; crisis: boolean; risk_level: number; crisis_resources: Resource[] };
 export type Message = { role: "user" | "assistant"; text: string; ts?: string; crisis?: boolean; resources?: Resource[] };
@@ -90,4 +91,15 @@ export type StudentDetail = {
   reports: Record<string, Record<string, unknown>> | null;
   soap: Soap | null;
   score?: RiskScore | null;
+  care?: Care | null;
+  score_history?: ScorePoint[];
 };
+
+export type ScorePoint = { date: string; score: number; tier: string };
+export type CareNote = { ts: string; by: string; text: string; kind: "note" | "session" };
+export type Client = {
+  student_id: string; name: string; since?: string; status?: string; reason?: string;
+  next_session?: string | null; next_followup?: string | null; last_note?: string | null; sessions: number;
+  score_history: ScorePoint[]; score_now?: number | null; score_at_start?: number | null;
+};
+export type Care = { status: string; since?: string; reason?: string; next_session?: string | null; next_followup?: string | null; notes?: CareNote[] };
